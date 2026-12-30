@@ -105,8 +105,10 @@ class PureAppLogicTest {
     }
 
     @Test fun browserPageFilesKeepsDirectFilesOnly() {
-        val raw = "[[\\"https://a.org/x.zip?t=1\\",\\"X\\"],[\\"https://a.org/v.MP4#p\\",\\"\\"],[\\"https://a.org/page.html\\",\\"p\\"],[\\"blob:https://a.org/v.mp4\\",\\"b\\"],[\\"javascript:a.zip\\",\\"j\\"]]"
-        assertEquals(listOf("https://a.org/x.zip?t=1", "https://a.org/v.MP4#p"), com.tadaffuq.app.ui.browser.BrowserTabs.parseFiles("\"" + raw + "\"").map { it.first })
+        val raw = """[["https://a.org/x.zip?t=1","X"],["https://a.org/v.MP4#p",""],["https://a.org/page.html","p"],["blob:https://a.org/v.mp4","b"],["javascript:a.zip","j"]]"""
+        // evaluateJavascript يعيد النص سلسلة JSON مغلّفة
+        val quoted = org.json.JSONObject.quote(raw)
+        assertEquals(listOf("https://a.org/x.zip?t=1", "https://a.org/v.MP4#p"), com.tadaffuq.app.ui.browser.BrowserTabs.parseFiles(quoted).map { it.first })
         assertTrue(com.tadaffuq.app.ui.browser.BrowserTabs.parseFiles("null").isEmpty())
         assertTrue(com.tadaffuq.app.ui.browser.BrowserTabs.parseFiles(null).isEmpty())
     }
