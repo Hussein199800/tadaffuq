@@ -16,7 +16,7 @@ object Fmt {
 
     fun iso(s: String) = "$LRI$s$PDI"
 
-    private fun num(v: Double, decimals: Int) = String.format(Locale.ROOT, "%.${decimals}f", v).trimEnd('0').trimEnd('.')
+    private fun num(v: Double, decimals: Int) = String.format(Locale.ROOT, "%.${decimals}f", v).let { if ('.' in it) it.trimEnd('0').trimEnd('.') else it } // أصفار ما بعد الفاصلة فقط (كانت 700 تصير 7)
 
     fun bytes(b: Long, ar: Boolean = arabic): String {
         if (b < 0) return if (ar) "غير معروف" else "Unknown"

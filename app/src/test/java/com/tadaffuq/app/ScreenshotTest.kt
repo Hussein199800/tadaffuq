@@ -173,7 +173,8 @@ class ScreenshotTest {
     // الرئيسية بلا أي تنزيل، وأثناء تنزيل، وعلى شاشة أفقية
     @Test fun home_empty() { runBlocking { db.tasks().all().forEach { db.tasks().delete(listOf(it.id)) } }; shoot("home_empty", true, false) { HomeScreen(vm, null, {}, {}, {}, pad) } }
     @Test @org.robolectric.annotation.Config(qualifiers = "w891dp-h411dp-xxhdpi") fun home_land() = shoot("home_land", true, false) { HomeScreen(vm, null, {}, {}, {}, pad) }
-    @Composable private fun Browser() = com.tadaffuq.app.ui.browser.BrowserScreen(pad, {}, blockPopups = true, blockTrackers = false, desktop = false, vm = com.tadaffuq.app.ui.browser.BrowserViewModel(db))
+    private val bvm by lazy { com.tadaffuq.app.ui.browser.BrowserViewModel(db) }
+    @Composable private fun Browser() = com.tadaffuq.app.ui.browser.BrowserScreen(pad, {}, blockPopups = true, blockTrackers = false, desktop = false, vm = bvm)
     private fun freshTab() { com.tadaffuq.app.ui.browser.BrowserTabs.tabs.clear(); com.tadaffuq.app.ui.browser.BrowserTabs.open(RuntimeEnvironment.getApplication()) }
     @Test fun browser_start_light() { freshTab(); shoot("browser_start_light", true, false) { Browser() } }
     @Test fun browser_start_dark() {

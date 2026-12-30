@@ -112,7 +112,7 @@ fun HomeScreen(vm: MainViewModel, clipboardLink: String?, onAdd: (String?) -> Un
             }
         }
         hold?.let { item { RoleBanner(Role.PAUSE, holdText(it), Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) } }
-        if (running.isNotEmpty()) item {
+        if (running.isNotEmpty() && (speed > 0 || history.any { it > 0 })) item {
             Card(onClick = { onOpen("downloads") }, padding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.speed_now), style = MaterialTheme.typography.bodySmall, color = T.extra.secondaryText, modifier = Modifier.weight(1f))
