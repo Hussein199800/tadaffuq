@@ -1,6 +1,39 @@
 package com.tadaffuq.app.ui.browser
 
-import androidx.compose.material.icons.rounded.OpenInNew
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Star
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import com.tadaffuq.app.ui.components.Hairline
+import com.tadaffuq.app.ui.components.SectionHeader
+import com.tadaffuq.app.ui.components.Tint
+import com.tadaffuq.app.ui.components.isDark
 import com.tadaffuq.app.core.sr
 import android.content.MutableContextWrapper
 import android.view.ViewGroup
@@ -56,7 +89,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -81,7 +113,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import org.json.JSONArray
 import javax.inject.Inject
 
 @HiltViewModel
@@ -111,63 +142,63 @@ fun BrowserScreen(padding: PaddingValues, onDownload: (AddRequest) -> Unit, bloc
     }
     val tab = BrowserTabs.tabs.getOrNull(BrowserTabs.current.value) ?: return
     val bookmarks by vm.bookmarks.collectAsState()
-    var address by remember(tab.id, tab.url.value) { mutableStateOf(tab.url.value) }
+    val history by vm.history.collectAsState()
     var menu by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf<String?>(null) }
-    var findText by remember { mutableStateOf<String?>(null) }
-    var captured by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
-    BackHandler(enabled = tab.canBack.value) { tab.webView.goBack() }
+    var findText by remember(tab.id) { mutableStateOf<String?>(null) }
+    var picking by remember { mutableStateOf(false) }
+    val home = tab.home.value
+    val url = if (home) "" else tab.url.value
+    fun go(text: String) {
+        if (text.isBlank()) return
+        // مغناطيس في خانة العنوان: إلى نافذة التورنت لا إلى محرك البحث
+        if (text.trim().startsWith("magnet:")) onDownload(AddRequest(text.trim())) else tab.load(BrowserTabs.toUrl(text))
+    }
+    // الرجوع: الصفحة السابقة، ثم صفحة البداية، ثم يخرج من المتصفح
+    BackHandler(enabled = !home) { if (tab.canBack.value) tab.webView.goBack() else tab.home.value = true }
 
     Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding())) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Column {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (tab.private) Icon(Icons.Rounded.VisibilityOff, stringResource(R.string.private_tab), tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.padding(horizontal = 6.dp))
-                    OutlinedTextField(
-                        value = address, onValueChange = { address = it }, singleLine = true,
-                        modifier = Modifier.weight(1f),
-                        placeholder = { Text(stringResource(R.string.address_hint)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
-                        keyboardActions = KeyboardActions(onGo = { tab.webView.loadUrl(BrowserTabs.toUrl(address)) }),
-                        shape = MaterialTheme.shapes.extraLarge,
-                        textStyle = MaterialTheme.typography.bodyMedium,
-                    )
+                Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 2.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AddressBar(tab.id, url, tab.private, loading = !home && tab.progress.value in 1..99, modifier = Modifier.weight(1f), onGo = ::go,
+                        onReload = { tab.webView.reload() }, onStop = { tab.webView.stopLoading() })
                     IconButton(onClick = { sheet = "tabs" }) {
-                        Box(contentAlignment = Alignment.Center) { Text(Fmt.iso(BrowserTabs.tabs.size.toString()), style = MaterialTheme.typography.labelLarge) }
+                        val label = stringResource(R.string.tabs)
+                        Box(
+                            Modifier.size(24.dp).border(1.8.dp, MaterialTheme.colorScheme.onSurfaceVariant, RoundedCornerShape(7.dp)).semantics { contentDescription = label },
+                            contentAlignment = Alignment.Center,
+                        ) { Text(Fmt.iso(BrowserTabs.tabs.size.toString()), style = MaterialTheme.typography.labelSmall) }
                     }
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more)) }
                         DropdownMenu(menu, { menu = false }) {
-                            val isBookmarked = bookmarks.any { it.url == tab.url.value }
-                            DropdownMenuItem(text = { Text(stringResource(if (isBookmarked) R.string.bookmark_remove else R.string.bookmark_add)) }, leadingIcon = { Icon(if (isBookmarked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, null) },
-                                onClick = { vm.toggleBookmark(tab.url.value, tab.title.value, isBookmarked); menu = false })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.bookmarks)) }, onClick = { sheet = "bookmarks"; menu = false })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.history)) }, onClick = { sheet = "history"; menu = false })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.open_in_other_browser)) }, leadingIcon = { Icon(Icons.Rounded.OpenInNew, null) },
-                                onClick = { com.tadaffuq.app.core.OtherBrowser.open(ctx, tab.url.value); menu = false })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.find_in_page)) }, leadingIcon = { Icon(Icons.Rounded.Search, null) }, onClick = { findText = ""; menu = false })
-                            DropdownMenuItem(text = { Text(stringResource(R.string.capture_links)) }, leadingIcon = { Icon(Icons.Rounded.Download, null) }, onClick = {
-                                menu = false
-                                tab.webView.evaluateJavascript(BrowserTabs.COLLECT_JS) { json ->
-                                    captured = parseLinks(json)
+                            val marked = bookmarks.any { it.url == url }
+                            Row(Modifier.padding(horizontal = 4.dp)) {
+                                IconButton(onClick = { tab.webView.goBack(); menu = false }, enabled = !home && tab.canBack.value) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+                                IconButton(onClick = { tab.webView.goForward(); menu = false }, enabled = !home && tab.canForward.value) { Icon(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.forward)) }
+                                IconButton(onClick = { vm.toggleBookmark(url, tab.title.value, marked); menu = false }, enabled = !home) {
+                                    Icon(if (marked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder, stringResource(if (marked) R.string.bookmark_remove else R.string.bookmark_add))
                                 }
-                            })
+                                IconButton(onClick = { tab.home.value = true; menu = false }, enabled = !home) { Icon(Icons.Rounded.Home, stringResource(R.string.start_page)) }
+                            }
+                            if (!home && tab.blocked.value > 0) Text(com.tadaffuq.app.core.pr(R.plurals.trackers_blocked, tab.blocked.value, tab.blocked.value),
+                                style = MaterialTheme.typography.labelSmall, color = T.extra.secondaryText, modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp))
                             DropdownMenuItem(text = { Text(stringResource(R.string.new_tab)) }, leadingIcon = { Icon(Icons.Rounded.Add, null) }, onClick = { BrowserTabs.open(ctx); menu = false })
                             DropdownMenuItem(text = { Text(stringResource(R.string.new_private_tab)) }, leadingIcon = { Icon(Icons.Rounded.VisibilityOff, null) }, onClick = { BrowserTabs.open(ctx, private = true); menu = false })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.bookmarks)) }, leadingIcon = { Icon(Icons.Rounded.Star, null) }, onClick = { sheet = "bookmarks"; menu = false })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.history)) }, leadingIcon = { Icon(Icons.Rounded.History, null) }, onClick = { sheet = "history"; menu = false })
+                            if (!home) {
+                                DropdownMenuItem(text = { Text(stringResource(R.string.capture_links)) }, leadingIcon = { Icon(Icons.Rounded.Download, null) }, onClick = { menu = false; tab.scan { picking = true } })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.find_in_page)) }, leadingIcon = { Icon(Icons.Rounded.Search, null) }, onClick = { findText = ""; menu = false })
+                                DropdownMenuItem(text = { Text(stringResource(R.string.open_in_other_browser)) }, leadingIcon = { Icon(Icons.AutoMirrored.Rounded.OpenInNew, null) },
+                                    onClick = { com.tadaffuq.app.core.OtherBrowser.open(ctx, url); menu = false })
+                            }
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { tab.webView.goBack() }, enabled = tab.canBack.value) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
-                    IconButton(onClick = { tab.webView.goForward() }, enabled = tab.canForward.value) { Icon(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.forward)) }
-                    IconButton(onClick = { tab.webView.reload() }) { Icon(Icons.Rounded.Refresh, stringResource(R.string.reload)) }
-                    Text(
-                        if (tab.blocked.value > 0) com.tadaffuq.app.core.pr(R.plurals.trackers_blocked, tab.blocked.value, tab.blocked.value) else tab.title.value,
-                        style = MaterialTheme.typography.bodySmall, color = T.extra.secondaryText, modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                    )
-                }
-                if (tab.progress.value in 1..99) LinearProgressIndicator(progress = { tab.progress.value / 100f }, modifier = Modifier.fillMaxWidth())
-                findText?.let { q ->
+                if (!home && tab.progress.value in 1..99) LinearProgressIndicator(progress = { tab.progress.value / 100f }, modifier = Modifier.fillMaxWidth().height(2.dp))
+                if (!home) findText?.let { q ->
                     Row(Modifier.fillMaxWidth().padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(q, { findText = it; tab.webView.findAllAsync(it) }, singleLine = true, modifier = Modifier.weight(1f), placeholder = { Text(stringResource(R.string.find_in_page)) })
                         IconButton(onClick = { tab.webView.findNext(false) }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.previous)) }
@@ -177,16 +208,29 @@ fun BrowserScreen(padding: PaddingValues, onDownload: (AddRequest) -> Unit, bloc
                 }
             }
         }
-        key(tab.id) {
-            AndroidView(
-                factory = { c ->
-                    (tab.webView.context as MutableContextWrapper).baseContext = c
-                    (tab.webView.parent as? ViewGroup)?.removeView(tab.webView)
-                    tab.webView
-                },
-                modifier = Modifier.fillMaxSize(),
-                onRelease = { (it.parent as? ViewGroup)?.removeView(it) },
-            )
+        if (home) StartPage(tab.private, bookmarks, if (tab.private) emptyList() else history) { tab.load(it) }
+        else Box(Modifier.fillMaxSize()) {
+            key(tab.id) {
+                AndroidView(
+                    factory = { c ->
+                        (tab.webView.context as MutableContextWrapper).baseContext = c
+                        (tab.webView.parent as? ViewGroup)?.removeView(tab.webView)
+                        tab.webView
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    onRelease = { (it.parent as? ViewGroup)?.removeView(it) },
+                )
+            }
+            // يظهر فقط حين توجد ملفات فعلاً في الصفحة، بعددها
+            val n = tab.files.value.size
+            if (n > 0) Row(
+                Modifier.align(Alignment.BottomEnd).padding(14.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(T.extra.info)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { tab.scan { picking = true } }.padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.Download, null, tint = T.extra.onRole, modifier = Modifier.size(20.dp))
+                Text(sr(R.string.page_files_n, n), color = T.extra.onRole, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
+            }
         }
     }
 
@@ -197,8 +241,8 @@ fun BrowserScreen(padding: PaddingValues, onDownload: (AddRequest) -> Unit, bloc
                     Row(Modifier.fillMaxWidth().clickable { BrowserTabs.current.value = BrowserTabs.tabs.indexOf(t); sheet = null }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (t.private) Icon(Icons.Rounded.VisibilityOff, null, tint = MaterialTheme.colorScheme.secondary)
                         Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
-                            Text(t.title.value.ifBlank { stringResource(R.string.new_tab) }, style = MaterialTheme.typography.bodyLarge)
-                            Text(t.url.value, style = MaterialTheme.typography.bodySmall, color = T.extra.secondaryText)
+                            Text(if (t.home.value) stringResource(R.string.start_page) else t.title.value.ifBlank { t.url.value }, style = MaterialTheme.typography.bodyLarge)
+                            if (!t.home.value) Text(Fmt.iso(t.url.value), style = MaterialTheme.typography.bodySmall, color = T.extra.secondaryText)
                         }
                         IconButton(onClick = { BrowserTabs.close(t); if (BrowserTabs.tabs.isEmpty()) BrowserTabs.open(ctx) }) { Icon(Icons.Rounded.Close, stringResource(R.string.close_tab)) }
                     }
@@ -213,10 +257,9 @@ fun BrowserScreen(padding: PaddingValues, onDownload: (AddRequest) -> Unit, bloc
             }
         }
         "bookmarks" -> ModalBottomSheet(onDismissRequest = { sheet = null }) {
-            LinkList(bookmarks.map { it.title to it.url }, stringResource(R.string.no_bookmarks)) { tab.webView.loadUrl(it); sheet = null }
+            LinkList(bookmarks.map { it.title to it.url }, stringResource(R.string.no_bookmarks)) { tab.load(it); sheet = null }
         }
         "history" -> ModalBottomSheet(onDismissRequest = { sheet = null }) {
-            val history by vm.history.collectAsState()
             // مسح السجل كله بتأكيد يوضح النطاق
             var askClear by remember { mutableStateOf(false) }
             com.tadaffuq.app.ui.components.RoleButton(com.tadaffuq.app.ui.components.Role.CLEAR, stringResource(R.string.clear_history), { askClear = true }, Modifier.padding(horizontal = 8.dp))
@@ -227,26 +270,120 @@ fun BrowserScreen(padding: PaddingValues, onDownload: (AddRequest) -> Unit, bloc
                 confirmButton = { TextButton(onClick = { vm.clearHistory(); askClear = false }) { Text(stringResource(R.string.clear_history), color = T.extra.danger) } },
                 dismissButton = { TextButton(onClick = { askClear = false }) { Text(stringResource(R.string.cancel)) } },
             )
-            LinkList(history.map { it.title to it.url }, stringResource(R.string.no_history)) { tab.webView.loadUrl(it); sheet = null }
+            LinkList(history.map { it.title to it.url }, stringResource(R.string.no_history)) { tab.load(it); sheet = null }
         }
     }
 
-    captured?.let { list ->
-        CapturedLinksDialog(list, onDismiss = { captured = null }) { urls ->
-            captured = null
-            // كوكيز أول رابط كما في الضغط المباشر؛ نافذة الإضافة تطبّقها على روابط المضيف نفسه فقط (SessionScope)
-            onDownload(AddRequest(urls.joinToString("\n"), referer = tab.url.value, userAgent = tab.webView.settings.userAgentString,
-                cookies = urls.firstOrNull()?.let { BrowserTabs.cookieFor(tab, it) }))
+    if (picking) CapturedLinksDialog(tab.files.value, onDismiss = { picking = false }) { urls ->
+        picking = false
+        // كوكيز أول رابط كما في الضغط المباشر؛ نافذة الإضافة تطبّقها على روابط المضيف نفسه فقط (SessionScope)
+        onDownload(AddRequest(urls.joinToString("\n"), referer = tab.url.value, userAgent = tab.webView.settings.userAgentString,
+            cookies = urls.firstOrNull()?.let { BrowserTabs.cookieFor(tab, it) }))
+    }
+}
+
+/** اسم الموقع بلا بروتوكول ولا www. */
+private fun host(url: String): String = runCatching { java.net.URI(url).host }.getOrNull()?.removePrefix("www.") ?: url
+
+/**
+ * خانة عنوان بسطر واحد: اسم الموقع فقط أثناء التصفح، والرابط كاملاً ومحدداً عند الضغط.
+ * الرابط من اليسار إلى اليمين دائماً (كانت الشرطة تقفز إلى أوله في الواجهة العربية).
+ */
+@Composable
+private fun AddressBar(tabId: Long, url: String, private: Boolean, loading: Boolean, modifier: Modifier, onGo: (String) -> Unit, onReload: () -> Unit, onStop: () -> Unit) {
+    var editing by remember(tabId) { mutableStateOf(false) }
+    var text by remember(tabId) { mutableStateOf(TextFieldValue("")) }
+    val focus = remember(tabId) { FocusRequester() }
+    val manager = LocalFocusManager.current
+    Row(
+        modifier.heightIn(min = 42.dp).clip(RoundedCornerShape(21.dp)).background(MaterialTheme.colorScheme.background)
+            .then(if (editing) Modifier else Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { text = TextFieldValue(url, TextRange(0, url.length)); editing = true })
+            .padding(start = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            when { private -> Icons.Rounded.VisibilityOff; url.startsWith("https://") -> Icons.Rounded.Lock; url.isNotEmpty() -> Icons.Rounded.LockOpen; else -> Icons.Rounded.Search },
+            when { private -> stringResource(R.string.private_tab); url.startsWith("http://") -> stringResource(R.string.insecure_site); else -> null },
+            tint = if (url.startsWith("http://")) T.extra.warning else T.extra.secondaryText, modifier = Modifier.size(17.dp),
+        )
+        if (editing) {
+            var focused by remember { mutableStateOf(false) }
+            BasicTextField(
+                text, { text = it }, singleLine = true,
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp).focusRequester(focus).onFocusChanged {
+                    if (it.isFocused) focused = true else if (focused) editing = false
+                },
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface, textDirection = TextDirection.Content),
+                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Go),
+                keyboardActions = KeyboardActions(onGo = { val t = text.text; manager.clearFocus(); editing = false; onGo(t) }),
+            )
+            LaunchedEffect(Unit) { focus.requestFocus() }
+            IconButton(onClick = { text = TextFieldValue("") }) { Icon(Icons.Rounded.Close, stringResource(R.string.clear_text), modifier = Modifier.size(18.dp)) }
+        } else {
+            Text(if (url.isEmpty()) stringResource(R.string.address_hint) else Fmt.iso(host(url)), style = MaterialTheme.typography.bodyMedium,
+                color = if (url.isEmpty()) T.extra.secondaryText else MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 8.dp))
+            if (url.isNotEmpty()) IconButton(onClick = if (loading) onStop else onReload) {
+                Icon(if (loading) Icons.Rounded.Close else Icons.Rounded.Refresh, stringResource(if (loading) R.string.stop_loading else R.string.reload), modifier = Modifier.size(19.dp))
+            }
         }
     }
 }
 
-private fun parseLinks(json: String?): List<Pair<String, String>> = runCatching {
-    // evaluateJavascript يعيد سلسلة JSON مغلّفة بعلامات اقتباس
-    val inner = org.json.JSONTokener(json).nextValue() as String
-    val arr = JSONArray(inner)
-    (0 until arr.length()).map { arr.getJSONArray(it).let { a -> a.getString(0) to a.getString(1) } }
-}.getOrDefault(emptyList())
+private val shortcuts = listOf(
+    "Google" to "https://www.google.com/", "DuckDuckGo" to "https://duckduckgo.com/", "Wikipedia" to "https://ar.wikipedia.org/", "GitHub" to "https://github.com/",
+    "Archive" to "https://archive.org/", "F-Droid" to "https://f-droid.org/",
+)
+
+/** صفحة بداية من التطبيق نفسه: لا يُحمَّل موقع قبل أن يطلبه المستخدم. المفضلة، وإلا اختصارات عامة، ثم آخر المواقع. */
+@Composable
+private fun StartPage(private: Boolean, bookmarks: List<BookmarkEntity>, history: List<HistoryEntity>, onOpen: (String) -> Unit) {
+    val tints = listOf(Tint.VIOLET, Tint.MINT, Tint.CORAL, Tint.BLUE, Tint.AMBER, Tint.ROSE)
+    val sites = if (bookmarks.isEmpty()) shortcuts else bookmarks.map { it.title.ifBlank { host(it.url) } to it.url }
+    val recent = history.distinctBy { host(it.url) }.take(6)
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 20.dp)) {
+        item {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.art_browser), null, Modifier.size(52.dp))
+                Text(stringResource(if (!private) R.string.start_tip else if (BrowserTabs.privateIsolated) R.string.private_note_isolated else R.string.private_note),
+                    style = MaterialTheme.typography.bodySmall, color = T.extra.secondaryText, modifier = Modifier.weight(1f).padding(start = 12.dp))
+            }
+        }
+        item { SectionHeader(stringResource(if (bookmarks.isEmpty()) R.string.start_sites else R.string.bookmarks)) }
+        items(sites.withIndex().chunked(3)) { row ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { (i, site) ->
+                    val c = tints[i % tints.size].let { if (isDark()) it.dark else it.light }
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(16.dp)).background(c.copy(alpha = if (isDark()) 0.14f else 0.09f))
+                            .clickable(role = androidx.compose.ui.semantics.Role.Button) { onOpen(site.second) }.padding(8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
+                    ) {
+                        Box(Modifier.size(32.dp).clip(CircleShape).background(c), contentAlignment = Alignment.Center) {
+                            Text(site.first.trim().take(1).uppercase(), style = MaterialTheme.typography.titleSmall, color = T.extra.onRole)
+                        }
+                        Text(site.first, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 5.dp))
+                    }
+                }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+        if (recent.isNotEmpty()) {
+            item { SectionHeader(stringResource(R.string.start_recent)) }
+            item {
+                com.tadaffuq.app.ui.components.Card(padding = PaddingValues(vertical = 4.dp)) {
+                    recent.forEachIndexed { i, h ->
+                        if (i > 0) Hairline()
+                        Column(Modifier.fillMaxWidth().clickable { onOpen(h.url) }.heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 7.dp), verticalArrangement = Arrangement.Center) {
+                            Text(h.title.ifBlank { host(h.url) }, style = MaterialTheme.typography.bodyMedium)
+                            Text(Fmt.iso(host(h.url)), style = MaterialTheme.typography.labelSmall, color = T.extra.secondaryText)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun LinkList(items: List<Pair<String, String>>, empty: String, onOpen: (String) -> Unit) {
@@ -255,18 +392,20 @@ private fun LinkList(items: List<Pair<String, String>>, empty: String, onOpen: (
         items(items) { (title, url) ->
             Column(Modifier.fillMaxWidth().clickable { onOpen(url) }.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text(title.ifBlank { url }, style = MaterialTheme.typography.bodyLarge)
-                Text(url, style = MaterialTheme.typography.bodySmall, color = T.extra.secondaryText)
+                Text(Fmt.iso(url), style = MaterialTheme.typography.bodySmall, color = T.extra.secondaryText)
             }
         }
     }
 }
 
 @Composable
-private fun CapturedLinksDialog(all: List<Pair<String, String>>, onDismiss: () -> Unit, onAdd: (List<String>) -> Unit) {
-    val files = all.filter { (u, _) -> ext(u) in BrowserTabs.fileExtensions }
+private fun CapturedLinksDialog(files: List<Pair<String, String>>, onDismiss: () -> Unit, onAdd: (List<String>) -> Unit) {
     val exts = files.map { ext(it.first) }.distinct().sorted()
     var filter by remember { mutableStateOf<String?>(null) }
-    var chosen by remember { mutableStateOf(files.map { it.first }.toSet()) }
+    var chosen by remember { mutableStateOf(files.map { it.first }.let { all ->
+        // الصور المصغّرة كثيرة في الصفحات: تُعرض ولا تُحدَّد تلقائياً إن وُجد غيرها
+        all.filter { ext(it) !in BrowserTabs.imageExtensions }.ifEmpty { all }.toSet()
+    }) }
     val shown = files.filter { filter == null || ext(it.first) == filter }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -285,7 +424,7 @@ private fun CapturedLinksDialog(all: List<Pair<String, String>>, onDismiss: () -
                                 Checkbox(u in chosen, { chosen = if (it) chosen + u else chosen - u })
                                 Column {
                                     Text(text.ifBlank { u.substringAfterLast('/') }, style = MaterialTheme.typography.bodyMedium)
-                                    Text(u, style = MaterialTheme.typography.bodySmall, color = T.extra.secondaryText)
+                                    Text(Fmt.iso(u), style = MaterialTheme.typography.bodySmall, color = T.extra.secondaryText)
                                 }
                             }
                         }
@@ -298,5 +437,4 @@ private fun CapturedLinksDialog(all: List<Pair<String, String>>, onDismiss: () -
     )
 }
 
-
-private fun ext(url: String) = url.substringBefore('?').substringBefore('#').substringAfterLast('/').substringAfterLast('.', "").lowercase()
+private fun ext(url: String) = BrowserTabs.ext(url)

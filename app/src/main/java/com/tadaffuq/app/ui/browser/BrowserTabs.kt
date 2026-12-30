@@ -26,6 +26,15 @@ class BrowserTab(val id: Long, val private: Boolean, val webView: WebView, val i
     val canBack = mutableStateOf(false)
     val canForward = mutableStateOf(false)
     val blocked = mutableStateOf(0)
+    /** صفحة البداية ظاهرة بدل الموقع (تبويب جديد، أو زر «البداية»). */
+    val home = mutableStateOf(true)
+    /** ملفات الصفحة الحالية: (الرابط، النص). */
+    val files = mutableStateOf<List<Pair<String, String>>>(emptyList())
+
+    fun load(url: String) { home.value = false; webView.loadUrl(url) }
+
+    /** يعيد فحص الصفحة (بعضها يضيف روابطه بعد التحميل). */
+    fun scan(done: () -> Unit = {}) = webView.evaluateJavascript(BrowserTabs.COLLECT_JS) { json -> files.value = BrowserTabs.parseFiles(json); done() }
 }
 
 /**
@@ -54,8 +63,6 @@ object BrowserTabs {
         return trackerHosts.any { h == it || h.endsWith(".$it") }
     }
 
-    const val HOME = "https://duckduckgo.com/"
-
     fun toUrl(input: String): String {
         val t = input.trim()
         if (t.startsWith("http://") || t.startsWith("https://")) return t
@@ -64,7 +71,7 @@ object BrowserTabs {
     }
 
     @SuppressLint("SetJavaScriptEnabled")
-    fun open(context: Context, url: String = HOME, private: Boolean = false): BrowserTab {
+    fun open(context: Context, url: String? = null, private: Boolean = false): BrowserTab {
         val wv = WebView(MutableContextWrapper(context.applicationContext))
         // عزل حقيقي للتبويب الخاص (كوكيز وتخزين منفصلان) حيث يدعم WebView الملفات الشخصية (Profiles)
         var isolated = false
@@ -96,6 +103,8 @@ object BrowserTabs {
         wv.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val scheme = request.url.scheme?.lowercase()
+                // رابط مغناطيس ضغطه المستخدم: نافذة التورنت (بموافقته هناك)
+                if (scheme == "magnet" && request.hasGesture()) onDownload?.invoke(AddRequest(text = request.url.toString()))
                 return scheme != "http" && scheme != "https" // لا مخططات أخرى (intent:, file:, javascript:) من الصفحات
             }
 
@@ -107,9 +116,10 @@ object BrowserTabs {
                 return null
             }
 
-            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) { sync(tab) }
+            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) { tab.files.value = emptyList(); tab.blocked.value = 0; sync(tab) }
             override fun onPageFinished(view: WebView, url: String) {
                 sync(tab)
+                tab.scan()
                 if (!private) onVisit?.invoke(url, view.title.orEmpty())
             }
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) = sync(tab)
@@ -129,7 +139,7 @@ object BrowserTabs {
                 ),
             )
         }
-        wv.loadUrl(url)
+        if (url != null) tab.load(url)
         tabs.add(tab)
         current.value = tabs.lastIndex
         return tab
@@ -183,11 +193,25 @@ object BrowserTabs {
         }
     }
 
-    /** امتدادات الملفات العامة المقبولة لالتقاط الروابط؛ بلا مسارات بث وسائط. */
-    val fileExtensions = listOf(
+    /** امتدادات الملفات المباشرة التي تُلتقط من الصفحة. */
+    val imageExtensions = setOf("jpg", "jpeg", "png", "webp", "gif")
+    val fileExtensions = setOf(
         "zip", "rar", "7z", "tar", "gz", "tgz", "xz", "bz2", "zst", "iso", "img", "bin", "apk", "apks", "xapk", "exe", "msi", "dmg", "deb", "rpm",
         "appimage", "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "epub", "txt", "csv", "json", "gguf", "safetensors", "onnx", "jar",
-    )
+        "mp4", "m4v", "mkv", "webm", "mov", "avi", "mp3", "m4a", "aac", "flac", "wav", "ogg", "opus", "torrent", "srt",
+    ) + imageExtensions
 
-    const val COLLECT_JS = "(function(){var o=[];var s={};document.querySelectorAll('a[href]').forEach(function(a){var h=a.href;if(!s[h]){s[h]=1;o.push([h,(a.textContent||'').trim().slice(0,120)]);}});return JSON.stringify(o.slice(0,2000));})()"
+    fun ext(url: String) = url.substringBefore('?').substringBefore('#').substringAfterLast('/').substringAfterLast('.', "").lowercase()
+
+    /** نتيجة [COLLECT_JS] (سلسلة JSON مغلّفة بعلامات اقتباس) بعد إبقاء الملفات المباشرة فقط. */
+    fun parseFiles(json: String?): List<Pair<String, String>> = runCatching {
+        val arr = org.json.JSONArray(org.json.JSONTokener(json).nextValue() as String)
+        (0 until arr.length()).map { arr.getJSONArray(it).let { a -> a.getString(0) to a.getString(1) } }
+            .filter { (u, _) -> (u.startsWith("http://") || u.startsWith("https://")) && ext(u) in fileExtensions }
+    }.getOrDefault(emptyList())
+
+    const val COLLECT_JS = "(function(){var o=[],s={};function add(h,t){if(h&&!s[h]){s[h]=1;o.push([h,(t||'').trim().slice(0,120)]);}}" +
+        "document.querySelectorAll('a[href]').forEach(function(a){add(a.href,a.textContent);});" +
+        "document.querySelectorAll('video,audio,source').forEach(function(m){add(m.src,document.title);});" +
+        "return JSON.stringify(o.slice(0,2000));})()"
 }

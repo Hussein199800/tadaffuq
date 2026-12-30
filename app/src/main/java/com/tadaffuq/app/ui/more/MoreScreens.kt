@@ -92,80 +92,15 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 
 @Composable
-fun MoreScreen(padding: PaddingValues, about: @Composable () -> Unit = {}, initialTab: Int = 0, open: (String) -> Unit) {
-    // ثلاثة أقسام بدل قائمة طويلة (مثل «سَيْل»): ما يُضبط مرة، وما يُستعمل، ومعلومات التطبيق
-    var tab by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(initialTab) }
-    Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
-        LargeTitle(stringResource(R.string.tab_more))
-        MoreTabs(tab) { tab = it }
-        androidx.compose.foundation.layout.Box(Modifier.weight(1f)) {
-            when (tab) {
-                2 -> about()
-                else -> LazyColumn(
-                    contentPadding = PaddingValues(top = 8.dp, bottom = padding.calculateBottomPadding() + 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    val rows = if (tab == 0) listOf(
-                        MoreEntry(R.string.settings, R.string.settings_desc, Icons.Rounded.Settings, com.tadaffuq.app.ui.components.Tint.BLUE, "settings"),
-                        MoreEntry(R.string.rules, R.string.rules_desc, Icons.Rounded.Rule, com.tadaffuq.app.ui.components.Tint.AMBER, "rules"),
-                        MoreEntry(R.string.backup, R.string.backup_desc, Icons.Rounded.Backup, com.tadaffuq.app.ui.components.Tint.MINT, "backup"),
-                        MoreEntry(R.string.rpc, R.string.rpc_desc, Icons.Rounded.Lan, com.tadaffuq.app.ui.components.Tint.VIOLET, "rpc"),
-                    ) else listOf(
-                        MoreEntry(R.string.reports, R.string.reports_desc, Icons.Rounded.BarChart, com.tadaffuq.app.ui.components.Tint.VIOLET, "reports"),
-                        MoreEntry(R.string.link_hub, R.string.link_hub_desc, Icons.Rounded.Link, com.tadaffuq.app.ui.components.Tint.MINT, "links"),
-                        MoreEntry(R.string.vault, R.string.vault_desc, Icons.Rounded.Lock, com.tadaffuq.app.ui.components.Tint.CORAL, "vault"),
-                        MoreEntry(R.string.trash, R.string.trash_desc, Icons.Rounded.DeleteOutline, com.tadaffuq.app.ui.components.Tint.AMBER, "trash"),
-                        MoreEntry(R.string.dev, R.string.dev_desc, Icons.Rounded.Code, com.tadaffuq.app.ui.components.Tint.SLATE, "dev"),
-                    )
-                    items(rows.size) { k ->
-                        val e = rows[k]
-                        Card(padding = PaddingValues(vertical = 2.dp)) {
-                            SettingRow(stringResource(e.title), stringResource(e.desc), e.icon, tint = e.tint, onClick = { open(e.route) }, trailing = {
-                                // سهم يتبع اتجاه الكتابة (يشير يساراً في العربية)
-                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                            })
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private data class MoreEntry(val title: Int, val desc: Int, val icon: androidx.compose.ui.graphics.vector.ImageVector, val tint: com.tadaffuq.app.ui.components.Tint, val route: String)
-
-/** شريط أقسام بحبة للمحدد (يلتف النص ولا يُقص، ومنطقة لمس 48dp). */
-@Composable
-private fun MoreTabs(selected: Int, onSelect: (Int) -> Unit) {
-    val labels = listOf(R.string.more_tab_settings to Icons.Rounded.Settings, R.string.more_tab_tools to Icons.Rounded.Build, R.string.more_tab_about to Icons.Rounded.Info)
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(18.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        labels.forEachIndexed { i, (label, icon) ->
-            val on = i == selected
-            val bg by androidx.compose.animation.animateColorAsState(if (on) MaterialTheme.colorScheme.primary else androidx.compose.ui.graphics.Color.Transparent, label = "tab")
-            val fg = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-            Row(
-                Modifier.weight(1f).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(bg)
-                    .selectable(selected = on, role = androidx.compose.ui.semantics.Role.Tab, onClick = { onSelect(i) }).padding(horizontal = 6.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(icon, null, tint = fg, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(label), color = fg, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            }
-        }
-    }
-}
-
-@Composable
 fun SubTitle(title: String, subtitle: String? = null, onBack: () -> Unit) {
-    Row(Modifier.padding(start = 4.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    // سطر واحد: زر الرجوع بجانب العنوان (كان يأخذ سطراً وحده)
+    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleLarge)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = T.extra.secondaryText)
+        }
     }
-    LargeTitle(title, subtitle)
 }
 
 internal fun modeLabel(m: SpeedMode) = when (m) { SpeedMode.NORMAL -> R.string.mode_normal; SpeedMode.MAX -> R.string.mode_max; SpeedMode.WEAK_NETWORK -> R.string.mode_weak; SpeedMode.SAVER -> R.string.mode_saver }

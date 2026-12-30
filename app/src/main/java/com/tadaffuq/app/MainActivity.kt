@@ -13,6 +13,9 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -68,7 +71,6 @@ import com.tadaffuq.app.ui.more.AboutScreen
 import com.tadaffuq.app.ui.more.LinksScreen
 import com.tadaffuq.app.ui.more.MoreScreen
 import com.tadaffuq.app.ui.more.ReportsScreen
-import com.tadaffuq.app.ui.more.SettingsScreen
 import com.tadaffuq.app.ui.more.TrashScreen
 import com.tadaffuq.app.ui.theme.TadaffuqTheme
 import com.tadaffuq.engine.LinkTools
@@ -96,6 +98,8 @@ class MainActivity : AppCompatActivity() {
         if (!granted) android.widget.Toast.makeText(this, R.string.storage_denied, android.widget.Toast.LENGTH_LONG).show()
         pending = r
     }
+
+    private val pickTorrent = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(::readTorrent) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -154,9 +158,18 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** ملف تورنت يبدأ بقاموس bencode («d») ولا يتجاوز 20 م.ب؛ يُتوقف عن القراءة عند الحد فلا يُحمَّل ملف كبير في الذاكرة. */
     private fun readTorrent(uri: android.net.Uri) {
-        val bytes = runCatching { contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-        if (bytes != null && bytes.size < 20_000_000) pendingTorrent = com.tadaffuq.app.ui.torrent.TorrentRequest(raw = bytes)
+        val bytes = runCatching {
+            contentResolver.openInputStream(uri)?.use { input ->
+                val out = java.io.ByteArrayOutputStream()
+                val buf = ByteArray(64 * 1024)
+                while (out.size() <= MAX_TORRENT_FILE) { val n = input.read(buf); if (n < 0) break; out.write(buf, 0, n) }
+                out.toByteArray()
+            }
+        }.getOrNull()
+        if (bytes != null && bytes.size <= MAX_TORRENT_FILE && bytes.firstOrNull() == 'd'.code.toByte()) pendingTorrent = com.tadaffuq.app.ui.torrent.TorrentRequest(raw = bytes)
+        else android.widget.Toast.makeText(this, R.string.torrent_bad_file, android.widget.Toast.LENGTH_LONG).show()
     }
 
     private fun add(req: AddRequest) {
@@ -205,7 +218,7 @@ class MainActivity : AppCompatActivity() {
         )
         val entry by nav.currentBackStackEntryAsState()
         val route = entry?.destination?.route
-        val tabRoute = when (route) { "settings", "advanced", "reports", "links", "trash", "about", "rules", "vault", "backup", "dev", "rpc" -> "more"; else -> route }
+        val tabRoute = when (route) { null, "links", "vault", "reports", "trash" -> "home"; "advanced", "about", "rules", "backup" -> "more"; else -> route }
         fun go(r: String) = nav.navigate(r) {
             popUpTo(nav.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
@@ -215,6 +228,15 @@ class MainActivity : AppCompatActivity() {
 
         // الشاشات الكبيرة والأجهزة اللوحية: شريط تنقل جانبي ومحتوى بعرض مريح للقراءة
         val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+        // رأس الرئيسية يمتد خلف شريط الحالة، وأيقونات الشريط تتبع ما تحتها (لا وضع النظام)
+        val heroStrip = !wide && (route == null || route == "home")
+        val dark = com.tadaffuq.app.ui.components.isDark()
+        androidx.compose.runtime.SideEffect {
+            androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+                isAppearanceLightStatusBars = !dark && !heroStrip
+                isAppearanceLightNavigationBars = !dark
+            }
+        }
         Row(Modifier.fillMaxSize()) {
         if (wide) androidx.compose.material3.NavigationRail(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -259,7 +281,7 @@ class MainActivity : AppCompatActivity() {
                 }
             },
             floatingActionButton = {
-                if (!wide && (tabRoute == "home" || tabRoute == "downloads")) ExtendedFloatingActionButton(
+                if (!wide && tabRoute == "downloads") ExtendedFloatingActionButton(
                     onClick = { add(AddRequest("")) },
                     icon = { Icon(Icons.Rounded.Add, null) },
                     text = { Text(stringResource(R.string.add_title)) },
@@ -271,6 +293,7 @@ class MainActivity : AppCompatActivity() {
         ) { inner ->
             // الحاوية نفسها تبتعد عن شريط الحالة وفتحة الكاميرا (الأفقي)، فلا يمرّ المحتوى تحتها عند التمرير
             val padding = PaddingValues(top = 0.dp, bottom = inner.calculateBottomPadding())
+            if (heroStrip) Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.safeDrawing).background(com.tadaffuq.app.ui.theme.T.extra.hero))
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Top + androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)), contentAlignment = Alignment.TopCenter) {
             val motion = !com.tadaffuq.app.ui.components.LocalReduceMotion.current
             NavHost(nav, startDestination = "home", modifier = Modifier.fillMaxSize().then(if (wide && route != "browser") Modifier.widthIn(max = 840.dp) else Modifier),
@@ -281,7 +304,8 @@ class MainActivity : AppCompatActivity() {
                 popExitTransition = { if (motion) androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(120)) else androidx.compose.animation.ExitTransition.None },
             ) {
                 composable("home") {
-                    HomeScreen(vm, clipboardLink, onAdd = { link -> clipboardLink = null; add(AddRequest(link.orEmpty())) }, onOpenDownloads = { go("downloads") }, padding = padding)
+                    HomeScreen(vm, clipboardLink, onAdd = { link -> clipboardLink = null; add(AddRequest(link.orEmpty())) }, onOpen = { r -> if (tabs.any { it.route == r }) go(r) else nav.navigate(r) },
+                        onTorrent = { runCatching { pickTorrent.launch(arrayOf("application/x-bittorrent", "application/octet-stream", "*/*")) } }, padding = padding)
                 }
                 composable("browser") {
                     BrowserScreen(PaddingValues(top = padding.calculateTopPadding(), bottom = inner.calculateBottomPadding()), onDownload = { add(it) },
@@ -289,15 +313,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 composable("downloads") { DownloadsScreen(vm, { add(AddRequest("")) }, padding) }
                 composable("files") { FilesScreen(vm, padding) }
-                composable("more") {
-                    // «عن تدفّق» قسم داخل «المزيد» (بلا زر رجوع)، والهامش العلوي يأخذه العنوان والأقسام
-                    MoreScreen(padding, about = {
-                        AboutScreen(PaddingValues(bottom = padding.calculateBottomPadding()), showHeader = false, updates = {
-                            com.tadaffuq.app.update.UpdateCard(updater, settings) { v -> vm.updateSettings { it.copy(autoUpdateCheck = v) } }
-                        }) {}
-                    }) { nav.navigate(it) }
-                }
-                composable("settings") { SettingsScreen(vm, padding, { nav.popBackStack() }) { nav.navigate(it) } }
+                composable("more") { MoreScreen(vm, padding) { nav.navigate(it) } }
                 composable("advanced") { com.tadaffuq.app.ui.more.AdvancedSettingsScreen(vm, padding) { nav.popBackStack() } }
                 composable("reports") { ReportsScreen(vm, padding) { nav.popBackStack() } }
                 composable("links") { LinksScreen(vm, padding, { nav.popBackStack() }) { add(it) } }
@@ -309,8 +325,6 @@ class MainActivity : AppCompatActivity() {
                 }
                 composable("rules") { com.tadaffuq.app.ui.more.RulesScreen(vm, padding) { nav.popBackStack() } }
                 composable("vault") { com.tadaffuq.app.ui.more.VaultScreen(vm, padding) { nav.popBackStack() } }
-                composable("dev") { com.tadaffuq.app.ui.more.DevScreen(padding, { nav.popBackStack() }) }
-                composable("rpc") { com.tadaffuq.app.ui.more.RpcScreen(vm, padding, { nav.popBackStack() }) }
                 composable("backup") { com.tadaffuq.app.ui.more.BackupScreen(vm, padding) { nav.popBackStack() } }
             }
         }
@@ -329,5 +343,6 @@ class MainActivity : AppCompatActivity() {
         const val ACTION_DOWNLOADS = "com.tadaffuq.app.DOWNLOADS"
         const val ACTION_RESUME_ALL = "com.tadaffuq.app.RESUME_ALL_UI"
         const val EXTRA_NONCE = "nonce"
+        private const val MAX_TORRENT_FILE = 20_000_000
     }
 }

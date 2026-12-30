@@ -17,7 +17,7 @@
 | حدود سرعة عامة وفردية، أولويات، متزامن، حزم، إجراءات جماعية | ✅ | `speedLimitIsRespected`، المدير |
 | SHA-256/MD5، المساحة، تعارض الأسماء، التكرار، لا «مكتمل» قبل التحقق | ✅ | `checksumMismatchIsFlagged`، `nameConflictNeverOverwrites`، `insufficientSpace…` |
 | إنترنت ضعيف، ملفات تعريف الشبكة، اختبار المصدر، المرآة الأسرع، وقت متبقٍّ واقعي | ✅ | `mobileProfileApplies…`، `MirrorSelector` |
-| RPC محلي محمي، دون ادعاء توافق aria2 | ✅ | `RpcServerTest`، `docs/RPC.md` |
+| RPC محلي محمي، دون ادعاء توافق aria2 | أُزيل في 1.5 | `RpcServerTest`، `docs/RPC.md` |
 
 ## §4 — التورنت
 | Magnet و.torrent، اختيار الملفات، DHT/PEX/Trackers، الأقران، حدود الرفع، النسبة، إعادة الفحص، الاستئناف | ✅ محلياً · 🟡 على الإنترنت | `TorrentEngineTest` |
@@ -30,7 +30,7 @@
 | المشاركة، فتح الروابط، روابط متعددة، TXT/CSV، الاستخراج، المتسلسل، إزالة التكرار، مركز روابط | ✅ | `linkExtraction…`، `sequenceExpansion`، `csvImport` |
 | بلاطة النسخ (أولوية) | 🟡 | `QuickTileService` + `QuickAddActivity` |
 | لا مراقبة حافظة في الخلفية | ✅ | تُقرأ عند البلاطة أو فتح التطبيق فقط |
-| استقبال روابط الحاسوب باقتران آمن | ⚠️ | RPC برمز؛ لا إضافة متصفح منشورة |
+| استقبال روابط الحاسوب باقتران آمن | أُزيل في 1.5 | RPC برمز؛ لا إضافة متصفح منشورة |
 | إدارة الكوكيز | ⚠️ | تُلتقط تلقائياً مع التنزيل؛ لا شاشة لتحرير كوكيز المتصفح |
 
 ## §6 — الملفات والتخزين
@@ -51,13 +51,13 @@
 ## §8 — المطورون
 | GitHub Releases حسب المعمارية مع البصمات | ✅ | `DevSourcesTest` |
 |---|---|---|
-| Hugging Face وGGUF المجزأ، رمز محمي، حدود API، روابط موقّعة | ✅ | `DevSourcesTest`، `hubAuth` |
+| Hugging Face وGGUF المجزأ، رمز محمي، حدود API، روابط موقّعة | أُزيل في 1.5 | `DevSourcesTest`، `hubAuth` |
 | سجلات تقنية منقّحة | ✅ | `techLogRedactsSecrets` |
 
 ## §9 — الإحصائيات والتفاعلية
 | سرعة لحظية/متوسط/ذروة، المنقول والمتبقي، الاستهلاك، النجاح والفشل، CSV | ✅ | `ReportsScreen`، لقطات |
 |---|---|---|
-| مشهد حي من قراءات حقيقية يتوقف مع التوقف | ✅ | `LiveScene` |
+| مشهد حي من قراءات حقيقية يتوقف مع التوقف | أُزيل في 1.5 | `LiveScene` |
 | طبيب يفرق DNS/TLS/الخادم/المهلة/التخزين/الأذونات/الخلفية | ✅ | `doctorFindings`، `NetFail` |
 | إشعارات حقيقية بأزرار، Widget، بلاطة، اختصارات | ✅ · 🟡 | `NotifierTest` |
 
@@ -106,7 +106,7 @@
 | SHA-256/MD5 | `Hashes` | `hashDetectAndVerify`، `checksumMismatchIsFlagged` | ✅ |
 | الطابور والأولويات والمتزامن | `DownloadManager.schedule` | تكامل | ✅ |
 | الشروط (Wi-Fi/شحن/بطارية/حرارة/حدود بيانات) | `Policy.hold` | `PureAppLogicTest.holds`، `offlineHoldsQueue…` | ✅ (منطق) 🟡 (على الجهاز) |
-| المشهد الحي بقراءات حقيقية | `LiveScene` من `live` | لقطات | ✅ |
+| المشهد الحي بقراءات حقيقية | `LiveScene` من `live` | لقطات | أُزيل في 1.5 |
 | طبيب التحميل | `Doctor` | `doctorFindings` | ✅ (يُوسَّع: DNS/TLS/مهلة) |
 | المتصفح (تبويبات، خاص، مفضلة، سجل، بحث، سطح مكتب، حجب) | `BrowserTabs`، `BrowserScreen` | بناء فقط | 🟡 |
 | الملفات والسلة والتنظيف | `FilesScreen`، `MainViewModel` | لقطة | 🟡 |

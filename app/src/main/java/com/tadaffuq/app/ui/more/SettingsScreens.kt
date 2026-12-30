@@ -169,17 +169,17 @@ fun AdvancedSettingsScreen(vm: MainViewModel, padding: PaddingValues, onBack: ()
 
 /** صفحة «حول» بنمط سَيْل: الأيقونة والاسم والإصدار والوصف، وبطاقة المطوّر، وجدول المعلومات. */
 @Composable
-fun AboutScreen(padding: PaddingValues, updates: @Composable () -> Unit = {}, showHeader: Boolean = true, onBack: () -> Unit) {
+fun AboutScreen(padding: PaddingValues, updates: @Composable () -> Unit = {}, onBack: () -> Unit) {
     val ctx = LocalContext.current
     val accent = T.extra.chartLine
     LazyColumn(contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp)) {
-        if (showHeader) item { SubTitle(stringResource(R.string.about_title), onBack = onBack) }
+        item { SubTitle(stringResource(R.string.about_title), onBack = onBack) }
         item {
             Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
-                    Modifier.size(96.dp).clip(RoundedCornerShape(26.dp)).background(Brush.linearGradient(listOf(Navy, accent))),
+                    Modifier.size(72.dp).clip(RoundedCornerShape(20.dp)).background(Brush.linearGradient(listOf(Navy, accent))),
                     contentAlignment = Alignment.Center,
-                ) { Image(painterResource(R.drawable.ic_launcher_fg), null, Modifier.size(96.dp)) }
+                ) { Image(painterResource(R.drawable.ic_launcher_fg), null, Modifier.size(72.dp)) }
                 Spacer(Modifier.height(14.dp))
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.displaySmall)
                 Text(sr(R.string.version_x, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium, color = T.extra.secondaryText)
@@ -221,10 +221,31 @@ fun AboutScreen(padding: PaddingValues, updates: @Composable () -> Unit = {}, sh
             }
         }
         item { updates() }
+        item { SectionHeader(stringResource(R.string.tech_log)) }
+        item { TechLogCard() }
         item { SectionHeader(stringResource(R.string.privacy)) }
         item { Card { Text(stringResource(R.string.privacy_text), style = MaterialTheme.typography.bodyMedium) } }
         item { SectionHeader(stringResource(R.string.licenses)) }
         item { Card { Text(stringResource(R.string.licenses_text), style = MaterialTheme.typography.bodySmall) } }
+    }
+}
+
+/** السجل التقني للإبلاغ عن مشكلة: مشاركة أو نسخ بعد التنقيح. */
+@Composable
+private fun TechLogCard() {
+    val ctx = LocalContext.current
+    fun text() = com.tadaffuq.app.core.TechLog.export(
+        "Tadaffuq ${BuildConfig.VERSION_NAME} · Android ${android.os.Build.VERSION.RELEASE} (SDK ${android.os.Build.VERSION.SDK_INT}) · ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+    Card {
+        Text(stringResource(R.string.tech_log_desc), style = MaterialTheme.typography.bodySmall, color = T.extra.secondaryText)
+        Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
+            androidx.compose.material3.OutlinedButton(onClick = {
+                ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text()), null))
+            }) { Text(stringResource(R.string.action_share)) }
+            androidx.compose.material3.OutlinedButton(onClick = {
+                ctx.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("log", text()))
+            }) { Text(stringResource(R.string.copy)) }
+        }
     }
 }
 

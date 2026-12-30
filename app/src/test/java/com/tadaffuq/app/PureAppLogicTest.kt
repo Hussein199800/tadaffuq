@@ -103,4 +103,11 @@ class PureAppLogicTest {
         assertEquals("\"a \"\"b\"\".zip\"", com.tadaffuq.app.core.Csv.cell("a \"b\".zip"))
         assertEquals("\"ملف.zip\"", com.tadaffuq.app.core.Csv.cell("ملف.zip"))
     }
+
+    @Test fun browserPageFilesKeepsDirectFilesOnly() {
+        val raw = "[[\\"https://a.org/x.zip?t=1\\",\\"X\\"],[\\"https://a.org/v.MP4#p\\",\\"\\"],[\\"https://a.org/page.html\\",\\"p\\"],[\\"blob:https://a.org/v.mp4\\",\\"b\\"],[\\"javascript:a.zip\\",\\"j\\"]]"
+        assertEquals(listOf("https://a.org/x.zip?t=1", "https://a.org/v.MP4#p"), com.tadaffuq.app.ui.browser.BrowserTabs.parseFiles("\"" + raw + "\"").map { it.first })
+        assertTrue(com.tadaffuq.app.ui.browser.BrowserTabs.parseFiles("null").isEmpty())
+        assertTrue(com.tadaffuq.app.ui.browser.BrowserTabs.parseFiles(null).isEmpty())
+    }
 }

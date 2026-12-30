@@ -7,7 +7,6 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -27,7 +26,7 @@ class DevSourcesTest {
          {"name":"source.tar.gz","size":5,"browser_download_url":"${server.url("/d/src.tgz")}"},
          {"name":"SHA256SUMS","size":200,"browser_download_url":"${server.url("/d/sums")}"}]}]"""
 
-    @Test fun githubReleasesAbiRankingAndChecksums() = runBlocking {
+    @Test fun githubReleasesAndChecksums() = runBlocking {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest) = when (request.path) {
                 "/repos/acme/tool/releases?per_page=15" -> MockResponse().setBody(releasesJson)
@@ -41,8 +40,6 @@ class DevSourcesTest {
         val rel = gh.releases("acme/tool").single()
         assertEquals("v2.0", rel.name)
         assertTrue(rel.notes.contains("\"الإصدار\""))
-        val ranked = GitHubReleases.rankForAbis(rel.assets, listOf("arm64-v8a", "armeabi-v7a"))
-        assertEquals(listOf("app-arm64-v8a.apk", "app-armeabi-v7a.apk", "app-universal.apk"), ranked.take(3).map { it.name })
         val sums = gh.checksums(rel)
         assertEquals(sha, sums["app-arm64-v8a.apk"])
         assertEquals("b".repeat(64), sums["app-armeabi-v7a.apk"])
@@ -54,30 +51,6 @@ class DevSourcesTest {
         server.start()
         try { GitHubReleases(client, server.url("").toString().removeSuffix("/")).releases("a/b"); fail() }
         catch (e: SourceException) { assertEquals(SourceException.Kind.RATE_LIMITED, e.kind); assertEquals(1800000000L, e.resetAtEpochSec) }
-    }
-
-    @Test fun huggingFaceTreeShardsTokenOnlyToHub() = runBlocking {
-        val tree = """[
-          {"type":"directory","path":"q4"},
-          {"type":"file","path":"README.md","size":100},
-          {"type":"file","path":"q4/model-Q4-00001-of-00002.gguf","size":134,"lfs":{"oid":"$sha","size":5000000000}},
-          {"type":"file","path":"q4/model-Q4-00002-of-00002.gguf","size":134,"lfs":{"oid":"${"d".repeat(64)}","size":3000000000}},
-          {"type":"file","path":"single Q8.gguf","size":134,"lfs":{"oid":"${"e".repeat(64)}","size":7000000000}}]"""
-        server.enqueue(MockResponse().setBody(tree))
-        server.enqueue(MockResponse().setResponseCode(401))
-        server.start()
-        val hf = HuggingFace(client, server.url("").toString().removeSuffix("/"))
-        assertEquals("org/model-GGUF", hf.parseRepo("https://huggingface.co/org/model-GGUF/tree/main"))
-        val files = hf.files("org/model-GGUF", token = "hf_secret")
-        assertEquals("Bearer hf_secret", server.takeRequest().getHeader("Authorization"))
-        assertEquals(4, files.size)
-        val shards = HuggingFace.shards(files, "q4/model-Q4")
-        assertEquals(2, shards.size)
-        assertEquals(5_000_000_000L, shards[0].size)
-        assertEquals(sha, shards[0].sha256)
-        assertTrue(files.first { it.path == "single Q8.gguf" }.url.endsWith("/resolve/main/single%20Q8.gguf"))
-        assertNull(files.first { it.path == "README.md" }.sha256)
-        try { hf.files("org/gated", null); fail() } catch (e: SourceException) { assertEquals(SourceException.Kind.UNAUTHORIZED, e.kind) }
     }
 
     @Test fun miniJsonEdgeCases() {

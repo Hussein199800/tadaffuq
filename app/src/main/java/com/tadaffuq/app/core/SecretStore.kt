@@ -53,8 +53,6 @@ class SecretStore(context: Context) {
     companion object {
         private const val ALIAS = "tadaffuq-secrets"
         const val PROXY_PASSWORD = "proxy_password"
-        const val HF_TOKEN = "hf_token"
-        const val RPC_TOKEN = "rpc_token"
         fun ftpPassword(hostKey: String) = "ftp:$hostKey"
     }
 }

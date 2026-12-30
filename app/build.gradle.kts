@@ -82,6 +82,15 @@ android {
         debug {
             versionNameSuffix = "-debug"
         }
+        // نسخة تجربة: مثل النهائية (R8) لكن باسم ومعرّف مستقلين، فتُثبَّت بجانب الأصلية دون المساس ببياناتها. لا تُنشر
+        create("beta") {
+            initWith(getByName("release"))
+            matchingFallbacks += "release"
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta"
+            signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("boolean", "SELF_UPDATE", "false")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

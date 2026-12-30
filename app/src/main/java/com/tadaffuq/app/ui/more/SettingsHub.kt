@@ -25,7 +25,9 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
@@ -93,25 +95,25 @@ private enum class Page(val title: Int) {
 }
 
 /**
- * مركز الإعدادات: ستة مداخل بأيقونات ملونة وقيمة مختصرة، والتفاصيل عند الضغط.
+ * «المزيد»: الإعدادات مباشرة بلا تبويبات داخلية، مداخل بأيقونات ملونة وقيمة مختصرة، والتفاصيل عند الضغط.
  * الافتراضي ذكي؛ الشرح سطر واحد، والطويل خلف «كيف يعمل؟». «متقدمة» صفحة مستقلة.
  * @param navigate مسار شاشة أخرى («advanced»، «rules»، «backup»، «trash»).
  */
 @Composable
-fun SettingsScreen(vm: MainViewModel, padding: PaddingValues, onBack: () -> Unit, startPage: String? = null, navigate: (String) -> Unit) {
+fun MoreScreen(vm: MainViewModel, padding: PaddingValues, startPage: String? = null, navigate: (String) -> Unit) {
     val s by vm.settings.collectAsState()
     var page by rememberSaveable { mutableStateOf(startPage?.let { Page.valueOf(it) }) }
     BackHandler(enabled = page != null) { page = null }
     val p = page
-    if (p == null) Hub(s, padding, onBack, navigate) { page = it }
+    if (p == null) Hub(s, padding, navigate) { page = it }
     else SettingsPage(vm, s, p, padding, { page = null }, navigate)
 }
 
 @Composable
-private fun Hub(s: Settings, padding: PaddingValues, onBack: () -> Unit, navigate: (String) -> Unit, open: (Page) -> Unit) {
+private fun Hub(s: Settings, padding: PaddingValues, navigate: (String) -> Unit, open: (Page) -> Unit) {
     val ctx = LocalContext.current
     LazyColumn(contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp)) {
-        item { SubTitle(stringResource(R.string.settings), stringResource(R.string.set_hub_sub), onBack) }
+        item { LargeTitle(stringResource(R.string.tab_more), stringResource(R.string.set_hub_sub)) }
         item {
             Card(padding = PaddingValues(vertical = 4.dp)) {
                 HubRow(Icons.Rounded.Download, Tint.BLUE, stringResource(R.string.hub_download),
@@ -132,6 +134,13 @@ private fun Hub(s: Settings, padding: PaddingValues, onBack: () -> Unit, navigat
                     listOf(stringResource(paletteName(s.palette)), stringResource(themeLabel(s.theme)), stringResource(textSizeName(s.textSize))).joinToString(" · ")) { open(Page.LOOK) }
                 Hairline()
                 HubRow(Icons.Rounded.Tune, Tint.SLATE, stringResource(R.string.hub_advanced), stringResource(R.string.hub_advanced_v)) { navigate("advanced") }
+            }
+        }
+        item {
+            Card(padding = PaddingValues(vertical = 4.dp)) {
+                HubRow(Icons.Rounded.Backup, Tint.MINT, stringResource(R.string.backup), stringResource(R.string.backup_desc)) { navigate("backup") }
+                Hairline()
+                HubRow(Icons.Rounded.Info, Tint.BLUE, stringResource(R.string.about_title), sr(R.string.version_x, com.tadaffuq.app.BuildConfig.VERSION_NAME)) { navigate("about") }
             }
         }
     }
@@ -267,8 +276,6 @@ private fun LazyListScope.storagePage(vm: MainViewModel, s: Settings, set: ((Set
             OrphansRow(vm)
             Hairline()
             SettingRow(stringResource(R.string.trash), stringResource(R.string.trash_desc), onClick = { navigate("trash") })
-            Hairline()
-            SettingRow(stringResource(R.string.backup), stringResource(R.string.backup_desc), onClick = { navigate("backup") })
         }
     }
 }
@@ -369,8 +376,6 @@ private fun LazyListScope.lookPage(s: Settings, set: ((Settings) -> Settings) ->
                 AccentRow(s.accent) { a -> set { it.copy(accent = a) } }
                 Hairline()
             }
-            ToggleRow(stringResource(R.string.live_scene), stringResource(R.string.live_scene_desc), s.showLiveScene) { v -> set { it.copy(showLiveScene = v) } }
-            Hairline()
             ToggleRow(stringResource(R.string.segments_in_list), stringResource(R.string.segments_in_list_desc), s.showSegmentsInList) { v -> set { it.copy(showSegmentsInList = v) } }
             Hairline()
             ToggleRow(stringResource(R.string.reduce_motion), stringResource(R.string.reduce_motion_desc), s.reduceMotion) { v -> set { it.copy(reduceMotion = v) } }
@@ -382,7 +387,7 @@ private fun LazyListScope.lookPage(s: Settings, set: ((Settings) -> Settings) ->
         val d = Settings()
         TextButton(onClick = {
             set { it.copy(palette = d.palette, accent = d.accent, theme = d.theme, textSize = d.textSize, density = d.density, dynamicColor = d.dynamicColor,
-                showLiveScene = d.showLiveScene, showSegmentsInList = d.showSegmentsInList, reduceMotion = d.reduceMotion) }
+                showSegmentsInList = d.showSegmentsInList, reduceMotion = d.reduceMotion) }
         }, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) { Text(stringResource(R.string.reset_look)) }
     }
 }

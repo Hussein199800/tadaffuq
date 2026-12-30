@@ -44,10 +44,12 @@ data class Extra(
     val card: Color,
     val chartLine: Color,
     val chartFill: Color,
+    /** رأس الرئيسية: لون الثيم الداكن وعليه نص أبيض. */
+    val hero: Color,
 )
 
 val LocalExtra = staticCompositionLocalOf {
-    Extra(Color.Gray, Color.LightGray, Mint, Color(0xFFE8A33D), Color(0xFFE5484D), Color.Gray, Color(0xFF174B86), Color(0xFF475569), Color.White, Color.White, Mint, Mint)
+    Extra(Color.Gray, Color.LightGray, Mint, Color(0xFFE8A33D), Color(0xFFE5484D), Color.Gray, Color(0xFF174B86), Color(0xFF475569), Color.White, Color.White, Mint, Mint, Navy)
 }
 
 val Plex = FontFamily(
@@ -61,7 +63,7 @@ private fun typography(scale: Float): Typography {
     fun s(size: Int, weight: FontWeight, line: Int) =
         TextStyle(fontFamily = Plex, fontWeight = weight, fontSize = (size * scale).sp, lineHeight = (line * scale).sp)
     return Typography(
-        displaySmall = s(32, FontWeight.Bold, 42),       // العنوان الكبير
+        displaySmall = s(24, FontWeight.Bold, 34),       // العنوان الكبير
         headlineSmall = s(22, FontWeight.Bold, 30),
         titleLarge = s(20, FontWeight.SemiBold, 28),
         titleMedium = s(17, FontWeight.SemiBold, 25),
@@ -184,16 +186,18 @@ fun TadaffuqTheme(
     val accentLight = if (useDynamic) scheme.primary else deep
     // أدوار ثابتة دلالياً في كل الثيمات (لا يغيّرها لون التمييز): أزرق إضافة/معلومة، أخضر بدء/نجاح، رمادي مسح،
     // كهرماني إيقاف/تنبيه، أحمر حذف/فشل. كل زوج ≥ 6.8:1 مع خلفية الثيم؛ الزر الممتلئ يعكس الزوج (onRole).
+    // العاجي الأسود وغيره: اللون الأساسي للثيم الفاتح داكن دائماً، ويُعتَّم أكثر ليلاً
+    val hero = androidx.compose.ui.graphics.lerp(paletteTones(palette, false).primary, Color.Black, if (dark) 0.35f else 0f)
     val extra = if (dark) Extra(
         secondaryText = t.secondaryText, hairline = t.hairline, success = Color(0xFF72DCAC), warning = Color(0xFFFFD083),
         danger = Color(0xFFFFABB0), paused = Color(0xFFC3CDDA), info = Color(0xFF9CCAFF), neutral = Color(0xFFC3CDDA),
         onRole = Color(0xFF101820), card = t.card,
-        chartLine = accentDark, chartFill = accentDark.copy(alpha = 0.18f),
+        chartLine = accentDark, chartFill = accentDark.copy(alpha = 0.18f), hero = hero,
     ) else Extra(
         secondaryText = t.secondaryText, hairline = t.hairline, success = Color(0xFF146444), warning = Color(0xFF805000),
         danger = Color(0xFFAD2633), paused = Color(0xFF475569), info = Color(0xFF174B86), neutral = Color(0xFF475569),
         onRole = Color.White, card = t.card,
-        chartLine = accentLight, chartFill = accentLight.copy(alpha = 0.2f),
+        chartLine = accentLight, chartFill = accentLight.copy(alpha = 0.2f), hero = hero,
     )
     CompositionLocalProvider(LocalExtra provides extra) {
         MaterialTheme(

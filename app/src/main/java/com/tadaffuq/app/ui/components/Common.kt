@@ -72,13 +72,13 @@ import com.tadaffuq.app.ui.theme.T
 import com.tadaffuq.engine.SegmentState
 import kotlin.math.max
 
-/** تقليل الحركة: لا رسوم متحركة زخرفية (المشهد الحي، الشريط غير المحدد). */
+/** تقليل الحركة: لا رسوم متحركة زخرفية (الشريط غير المحدد). */
 val LocalReduceMotion = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /** عنوان كبير بروح Apple مع سطر رمادي اختياري. */
 @Composable
 fun LargeTitle(title: String, subtitle: String? = null, trailing: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = T.extra.secondaryText)
@@ -268,12 +268,12 @@ fun SegmentList(segments: List<SegmentState>, color: Color, modifier: Modifier =
 
 /** رسم حي للسرعة من عيّنات حقيقية (عيّنة كل ثانية). */
 @Composable
-fun SpeedChart(history: List<Long>, modifier: Modifier = Modifier, description: String) {
+fun SpeedChart(history: List<Long>, modifier: Modifier = Modifier, description: String, height: androidx.compose.ui.unit.Dp = 84.dp) {
     val line = T.extra.chartLine
     val fill = T.extra.chartFill
     val grid = T.extra.hairline
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    Canvas(modifier.fillMaxWidth().height(84.dp).semantics { contentDescription = description }) {
+    Canvas(modifier.fillMaxWidth().height(height).semantics { contentDescription = description }) {
         val maxV = max(history.maxOrNull() ?: 0L, 1L).toFloat() * 1.15f
         for (i in 1..3) {
             val y = size.height * i / 4
@@ -296,85 +296,6 @@ fun SpeedChart(history: List<Long>, modifier: Modifier = Modifier, description: 
         }
         drawPath(area, Brush.verticalGradient(listOf(fill, Color.Transparent)))
         drawPath(path, line, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
-    }
-}
-
-/**
- * المشهد الحي: نقاط تتدفق من الخادم إلى الهاتف بسرعة تتناسب مع السرعة الحقيقية،
- * وعددها مع عدد الاتصالات. عند توقف البيانات تتوقف الحركة تماماً (لا قراءات مختلقة).
- */
-@Composable
-fun LiveScene(speedBps: Long, connections: Int, description: String, modifier: Modifier = Modifier) {
-    val reduce = LocalReduceMotion.current
-    val flowing = speedBps > 0
-    val active = flowing && !reduce
-    // زمن عبور الجسيم: 2.6 ث (بطيء) حتى 0.7 ث (سريع جداً) بمقياس لوغاريتمي للسرعة الحقيقية
-    val mbps = speedBps / 1_048_576.0
-    val period = (2600 - (kotlin.math.ln(1 + mbps) / kotlin.math.ln(101.0) * 1900)).toInt().coerceIn(700, 2600)
-    // الحركة موجودة فقط أثناء تدفق بيانات فعلي؛ عند التوقف لا إطارات ولا رسم متكرر
-    val t = if (active) {
-        val anim = rememberInfiniteTransition(label = "scene")
-        anim.animateFloat(0f, 1f, infiniteRepeatable(tween(period, easing = LinearEasing), RepeatMode.Restart), label = "flow").value
-    } else 0f
-    val lanes = if (flowing) connections.coerceIn(1, 8) else 3
-    val primary = MaterialTheme.colorScheme.primary
-    val accent = T.extra.chartLine
-    val idle = T.extra.hairline
-    val dark = isDark()
-    Row(modifier.fillMaxWidth().height(88.dp).semantics(mergeDescendants = true) { contentDescription = description }, verticalAlignment = Alignment.CenterVertically) {
-        // في RTL يكون الخادم يميناً والهاتف يساراً: البيانات «تتدفق» باتجاه القراءة
-        SceneNode(androidx.compose.material.icons.Icons.Rounded.Dns, primary, dark)
-        Canvas(Modifier.weight(1f).fillMaxSize()) {
-            val y0 = size.height / 2
-            val spread = minOf(size.height * 0.42f, 34.dp.toPx())
-            fun lanePoint(lane: Int, p: Float): Offset {
-                // منحنى تربيعي ينحني بعيداً عن المنتصف حسب ترتيب المسار
-                val k = if (lanes == 1) 0f else (lane - (lanes - 1) / 2f) / ((lanes - 1) / 2f)
-                val cy = y0 + k * spread
-                val x = size.width * p
-                val y = (1 - p) * (1 - p) * y0 + 2 * (1 - p) * p * cy + p * p * y0
-                return Offset(x, y)
-            }
-            for (lane in 0 until lanes) {
-                val path = Path()
-                for (i in 0..24) { val o = lanePoint(lane, i / 24f); if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y) }
-                drawPath(path, if (flowing) Brush.horizontalGradient(listOf(accent.copy(alpha = 0.35f), primary.copy(alpha = 0.35f))) else Brush.horizontalGradient(listOf(idle, idle)),
-                    style = Stroke(if (flowing) 2.dp.toPx() else 1.5.dp.toPx(), cap = StrokeCap.Round))
-            }
-            if (!active) {
-                // تقليل الحركة: تدفق ظاهر بنقاط ثابتة بلا حركة؛ والتوقف: لا شيء
-                if (flowing) for (lane in 0 until lanes) drawCircle(accent, 3.dp.toPx(), lanePoint(lane, 0.5f))
-                return@Canvas
-            }
-            for (lane in 0 until lanes) for (d in 0 until 3) {
-                val p = (t + d / 3f + lane * 0.137f) % 1f
-                // من الخادم إلى الهاتف: في LTR من اليسار، وفي RTL من اليمين (Canvas لا يُعكس تلقائياً)
-                val o = lanePoint(lane, if (layoutDirection == LayoutDirection.Rtl) 1f - p else p)
-                val fade = 1f - kotlin.math.abs(p - 0.5f) * 1.6f
-                drawCircle(accent.copy(alpha = 0.18f * fade), 7.dp.toPx(), o)
-                drawCircle(accent.copy(alpha = 0.5f + 0.5f * fade), 3.dp.toPx(), o)
-            }
-        }
-        SceneNode(androidx.compose.material.icons.Icons.Rounded.PhoneAndroid, accent, dark)
-    }
-}
-
-@Composable
-private fun SceneNode(icon: ImageVector, c: Color, dark: Boolean) {
-    Box(Modifier.size(48.dp).clip(CircleShape).background(c.copy(alpha = if (dark) 0.18f else 0.12f)), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = c, modifier = Modifier.size(24.dp))
-    }
-}
-
-/** قراءة بنظرة واحدة (بروح «طاقتي»): أيقونة بلون القسم، الرقم كبيراً، والتسمية خفيفة. */
-@Composable
-fun Kpi(icon: ImageVector, tint: Tint, label: String, value: String, modifier: Modifier = Modifier, emphasize: Boolean = false) {
-    val c = if (isDark()) tint.dark else tint.light
-    Column(modifier.clip(RoundedCornerShape(16.dp)).background(c.copy(alpha = if (isDark()) 0.12f else 0.07f)).padding(horizontal = 12.dp, vertical = 10.dp)) {
-        Icon(icon, null, tint = c, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.height(4.dp))
-        Text(value, style = if (emphasize) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium, color = if (emphasize) c else MaterialTheme.colorScheme.onSurface, maxLines = 1)
-        Text(label, style = MaterialTheme.typography.labelMedium, color = T.extra.secondaryText)
     }
 }
 
@@ -414,18 +335,19 @@ enum class Tint(val light: Color, val dark: Color) {
     AMBER(Color(0xFF9A5B00), Color(0xFFFFC266)),
     CORAL(Color(0xFFB3401E), Color(0xFFFF9B7A)),
     VIOLET(Color(0xFF5B3FC4), Color(0xFFB39DFF)),
+    ROSE(Color(0xFFB3265A), Color(0xFFFF8FB1)),
     SLATE(Color(0xFF4A5563), Color(0xFFAAB4C0)),
 }
 
 @Composable
 fun isDark() = MaterialTheme.colorScheme.background.let { (it.red + it.green + it.blue) / 3f < 0.5f }
 
-/** أيقونة في مربع باستيل؛ ثابتة الحجم 40dp ومنطقة اللمس للصف كله. */
+/** أيقونة في مربع باستيل؛ ثابتة الحجم 36dp ومنطقة اللمس للصف كله. */
 @Composable
 fun TintIcon(icon: ImageVector, tint: Tint) {
     val c = if (isDark()) tint.dark else tint.light
-    Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(c.copy(alpha = if (isDark()) 0.16f else 0.12f)), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = c, modifier = Modifier.size(22.dp))
+    Box(Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(c.copy(alpha = if (isDark()) 0.16f else 0.12f)), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = c, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -433,7 +355,7 @@ fun TintIcon(icon: ImageVector, tint: Tint) {
 @Composable
 fun HubRow(icon: ImageVector, tint: Tint, title: String, value: String, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClickLabel = title, onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClickLabel = title, onClick = onClick).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TintIcon(icon, tint)

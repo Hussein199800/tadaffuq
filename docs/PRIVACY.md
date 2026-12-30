@@ -9,7 +9,6 @@
 - **ما يبقى على جهازك فقط:** سجل التنزيلات والإعدادات والروابط المحفوظة والمفضلة وسجل التصفح والكوكيز وكلمات المرور (مشفّرة بـ Android Keystore) والملفات.
 - **الحافظة:** تُقرأ فقط حين تضغط بلاطة «تدفّق» أو حين تفعّل «اقتراح الرابط المنسوخ» وتفتح التطبيق. لا قراءة في الخلفية.
 - **النسخ الاحتياطي:** معطّل في السحابة. النسخ اليدوي ملف JSON تختار مكانه، بلا كلمات مرور أو رموز أو كوكيز.
-- **واجهة RPC:** مغلقة افتراضياً، ومحلية، وتتطلب رمزاً سرياً.
 - **الحذف:** إزالة التطبيق تحذف كل بياناته. ملفات المجلد الخاص المشفّرة لا يمكن استرجاعها بعد ذلك.
 
 للأسئلة: صفحة المشكلات في https://github.com/Hussein199800/tadaffuq/issues
@@ -27,7 +26,6 @@ Tadaffuq is an on-device download manager. It does not collect or send any perso
 - History, settings, saved links, bookmarks, browsing history, cookies, passwords (encrypted with Android Keystore) and files stay on your device.
 - The clipboard is read only when you tap the Tadaffuq tile, or when you enable "Suggest copied link" and open the app. Never in the background.
 - Cloud backup is disabled. Manual backup is a JSON file you place yourself, without passwords, tokens or cookies.
-- The RPC interface is off by default, local, and token-protected.
 - Uninstalling removes all app data; encrypted vault files cannot be recovered afterwards.
 
 Contact: https://github.com/Hussein199800/tadaffuq/issues

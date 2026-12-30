@@ -49,7 +49,6 @@ data class Settings(
     val density: ListDensity = ListDensity.COMFORTABLE,
     /** ترتيب قائمة التنزيلات (اسم DownloadSort)؛ عرض فقط، لا يغيّر أولوية التنفيذ. */
     val downloadsSort: String = "NEWEST",
-    val showLiveScene: Boolean = true,
     val userAgent: String = "",
     val warnExecutables: Boolean = true,
     val onboarded: Boolean = false,
@@ -78,10 +77,6 @@ data class Settings(
     val windowEnd: Int = 7,
     /** إيقاف الطابور إن قلّت المساحة الحرة عن هذا الحد (م.ب)، 0 = معطّل. */
     val minFreeMb: Long = 500,
-    /** واجهة RPC: مغلقة افتراضياً، ومحلية فقط ما لم يُسمح بالشبكة. */
-    val rpcEnabled: Boolean = false,
-    val rpcAllowNetwork: Boolean = false,
-    val rpcPort: Int = 6800,
     /** ألوان Material You من خلفية الجهاز (Android 12+). */
     val dynamicColor: Boolean = false,
     val accent: Accent = Accent.MINT,
@@ -147,7 +142,6 @@ class SettingsRepository(private val context: Context) {
         val desktop = booleanPreferencesKey("desktopMode")
         val density = stringPreferencesKey("density")
         val dlSort = stringPreferencesKey("downloadsSort")
-        val scene = booleanPreferencesKey("showLiveScene")
         val ua = stringPreferencesKey("userAgent")
         val warnExe = booleanPreferencesKey("warnExecutables")
         val onboarded = booleanPreferencesKey("onboarded")
@@ -169,9 +163,6 @@ class SettingsRepository(private val context: Context) {
         val wStart = intPreferencesKey("windowStart")
         val wEnd = intPreferencesKey("windowEnd")
         val minFree = longPreferencesKey("minFreeMb")
-        val rpcOn = booleanPreferencesKey("rpcEnabled")
-        val rpcNet = booleanPreferencesKey("rpcAllowNetwork")
-        val rpcPort = intPreferencesKey("rpcPort")
         val dynamic = booleanPreferencesKey("dynamicColor")
         val accent = stringPreferencesKey("accent")
         val palette = stringPreferencesKey("palette")
@@ -226,7 +217,6 @@ class SettingsRepository(private val context: Context) {
             p[K.desktop] = s.desktopMode
             p[K.density] = s.density.name
             p[K.dlSort] = s.downloadsSort
-            p[K.scene] = s.showLiveScene
             p[K.ua] = s.userAgent
             p[K.warnExe] = s.warnExecutables
             p[K.onboarded] = s.onboarded
@@ -248,9 +238,6 @@ class SettingsRepository(private val context: Context) {
             p[K.wStart] = s.windowStart.coerceIn(0, 23)
             p[K.wEnd] = s.windowEnd.coerceIn(0, 23)
             p[K.minFree] = s.minFreeMb.coerceAtLeast(0)
-            p[K.rpcOn] = s.rpcEnabled
-            p[K.rpcNet] = s.rpcAllowNetwork
-            p[K.rpcPort] = s.rpcPort.coerceIn(1024, 65535)
             p[K.dynamic] = s.dynamicColor
             p[K.accent] = s.accent.name
             p[K.palette] = s.palette.name
@@ -299,7 +286,6 @@ class SettingsRepository(private val context: Context) {
             desktopMode = p[K.desktop] ?: d.desktopMode,
             density = p[K.density]?.let { runCatching { ListDensity.valueOf(it) }.getOrNull() } ?: d.density,
             downloadsSort = p[K.dlSort] ?: d.downloadsSort,
-            showLiveScene = p[K.scene] ?: d.showLiveScene,
             userAgent = p[K.ua] ?: d.userAgent,
             warnExecutables = p[K.warnExe] ?: d.warnExecutables,
             onboarded = p[K.onboarded] ?: d.onboarded,
@@ -321,9 +307,6 @@ class SettingsRepository(private val context: Context) {
             windowStart = p[K.wStart] ?: d.windowStart,
             windowEnd = p[K.wEnd] ?: d.windowEnd,
             minFreeMb = p[K.minFree] ?: d.minFreeMb,
-            rpcEnabled = p[K.rpcOn] ?: d.rpcEnabled,
-            rpcAllowNetwork = p[K.rpcNet] ?: d.rpcAllowNetwork,
-            rpcPort = p[K.rpcPort] ?: d.rpcPort,
             dynamicColor = p[K.dynamic] ?: d.dynamicColor,
             accent = p[K.accent]?.let { runCatching { Accent.valueOf(it) }.getOrNull() } ?: d.accent,
             palette = p[K.palette]?.let { runCatching { Palette.valueOf(it) }.getOrNull() } ?: d.palette,
