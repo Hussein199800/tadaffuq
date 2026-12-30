@@ -36,6 +36,19 @@ jobs:
         with:
           name: shots-${{ github.sha }}
           path: build/shots/*.png
+      # لمراجعة اللقطات من بيئة لا تصل إلى مخزن الملفات: صفحات مصغّرة في السجل، فقط حين تطلبها رسالة الـ commit بـ [shots]
+      - name: Shots preview in log
+        if: always() && github.event_name == 'push' && contains(github.event.head_commit.message, '[shots]')
+        run: |
+          sudo apt-get install -y -qq imagemagick > /dev/null
+          cd build/shots
+          sheet() { out=$1; shift; montage "$@" -resize 460x -tile x1 -geometry +6+0 -background gray "/tmp/$out.jpg"; echo "SHOT-BEGIN $out"; convert "/tmp/$out.jpg" -quality 72 - | base64 -w 3000; echo "SHOT-END $out"; }
+          sheet s1 home_ar_light.png home_ar_dark.png home_empty.png
+          sheet s2 browser_start_light.png browser_start_dark.png browser_page_light.png
+          sheet s3 m_more_light.png about_ar_light.png m_downloads_navy_mint_light.png
+          sheet s4 home_ar_light_large.png m_home_ivory_black_light.png m_home_orange_violet_dark.png home_en_light.png
+          sheet s5 home_land.png
+          sheet s6 set_storage_ar_light.png reports_ar_dark.png m_files_light.png
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -53,6 +66,11 @@ jobs:
         with:
           name: lint-report-${{ github.sha }}
           path: app/build/reports/lint-results-*.html
+      # نسخة التجربة لأغلب الهواتف وحدها (تنزيل صغير)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tadaffuq-beta-${{ github.sha }}
+          path: app/build/outputs/apk/github/beta/*arm64-v8a*.apk
       - uses: actions/upload-artifact@v4
         with:
           # الاسم يحمل الـ commit، وأسماء الملفات تحمل versionName وversionCode والـ commit
