@@ -36,7 +36,7 @@ app/      المدير والخدمة الأمامية وWorkManager والبل�
 ```
 
 ## الوثائق
-[مصفوفة المتطلبات](docs/REQUIREMENTS_MATRIX.md) · [التقرير النهائي](docs/FINAL_REPORT.md) · [الأمان](docs/SECURITY.md) · [الأداء](docs/PERFORMANCE.md) · [قائمة اختبار الهاتف](docs/PHONE_TEST_CHECKLIST.md) · [الخصوصية](docs/PRIVACY.md) · [RPC](docs/RPC.md) · [بطاقة المتجر](docs/store/) · [التراخيص](docs/THIRD_PARTY_NOTICES.md) · [المراجع](REFERENCE_REVIEW.md) · [سجل التغييرات](CHANGELOG.md)
+[مصفوفة المتطلبات](docs/REQUIREMENTS_MATRIX.md) · [التقرير النهائي](docs/FINAL_REPORT.md) · [الأمان](docs/SECURITY.md) · [الأداء](docs/PERFORMANCE.md) · [قائمة اختبار الهاتف](docs/PHONE_TEST_CHECKLIST.md) · [الخصوصية](docs/PRIVACY.md) · [بطاقة المتجر](docs/store/) · [التراخيص](docs/THIRD_PARTY_NOTICES.md) · [المراجع](REFERENCE_REVIEW.md) · [سجل التغييرات](CHANGELOG.md)
 
 ## الدعم والإبلاغ عن الأخطاء
 افتح مشكلة في https://github.com/Hussein199800/tadaffuq/issues مع: طراز الهاتف وإصدار Android، الخطوات، والسجل التقني (المزيد ← عن تدفّق ← السجل التقني ← مشاركة؛ منقّح تلقائياً من الروابط الموقّعة والرموز والكوكيز).
