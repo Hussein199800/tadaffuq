@@ -85,7 +85,9 @@ class MediaFfmpegTest {
             val r = probe(o)
             assertEquals(fmt, codec, r.audio!!.codec)
             assertTrue("$fmt has no video", !r.hasVideo)
-            assertTrue("$fmt duration ${r.duration}", abs(r.duration - 4.0) < 0.3)
+            // ملف ADTS الخام بلا مدة مكتوبة، وffprobe يخمّنها من معدل البت: تُحسب من عدد الإطارات الفعلي (1024 عيّنة لكل إطار)
+            val seconds = if (fmt == "aac") run(listOf("-v", "error", "-count_packets", "-show_entries", "stream=nb_read_packets", "-of", "csv=p=0", o.path), "ffprobe").trim().trimEnd(',').toInt() * 1024.0 / r.audio!!.sampleRate else r.duration
+            assertTrue("$fmt duration $seconds", abs(seconds - 4.0) < 0.3)
             if (fmt == "wav") assertEquals(22050, r.audio!!.sampleRate)
             if (fmt == "opus") assertEquals(48000, r.audio!!.sampleRate)
         }

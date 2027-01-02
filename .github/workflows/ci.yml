@@ -29,7 +29,7 @@ jobs:
         run: chmod +x gradlew && ./gradlew :engine:test :torrent:test :data:testDebugUnitTest --no-daemon
       # اختبارات أدوات الوسائط تشغّل FFmpeg حقيقياً على ملفات مولّدة
       - name: Video engine tests
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && ./gradlew :video:testDebugUnitTest --no-daemon
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && ./gradlew :video:testDebugUnitTest :app:compileGithubDebugUnitTestKotlin :app:compilePlayDebugKotlin --continue --no-daemon
       - name: App tests (Robolectric)
         env:
           TADAFFUQ_SHOTS: ${{ github.workspace }}/build/shots
