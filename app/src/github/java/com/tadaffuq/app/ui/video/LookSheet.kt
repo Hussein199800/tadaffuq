@@ -92,7 +92,7 @@ private fun Failed(look: Look.Failed, retry: () -> Unit, settings: () -> Unit) {
         Text(problemFix(look.problem), style = MaterialTheme.typography.bodyMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (look.problem != Problem.UNSUPPORTED) RoleButton(Role.ADD, stringResource(R.string.action_retry), retry, filled = true, icon = null)
-            if (look.problem == Problem.LOGIN || look.problem == Problem.SITE_CHANGED) RoleButton(Role.ADD, stringResource(R.string.v_settings), settings, icon = null)
+            if (look.problem == Problem.LOGIN || look.problem == Problem.BOT || look.problem == Problem.SITE_CHANGED) RoleButton(Role.ADD, stringResource(R.string.v_settings), settings, icon = null)
         }
         TextButton(onClick = { detail = !detail }) { Text(stringResource(R.string.v_detail)) }
         if (detail) androidx.compose.foundation.text.selection.SelectionContainer { Text(Fmt.iso(look.detail.take(1200)), style = MaterialTheme.typography.labelSmall, color = T.extra.secondaryText) }

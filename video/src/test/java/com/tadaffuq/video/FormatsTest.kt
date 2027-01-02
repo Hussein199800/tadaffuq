@@ -75,6 +75,10 @@ class FormatsTest {
 
     @Test fun problems() {
         assertEquals(Problem.LOGIN, Problem.of("ERROR: Sign in to confirm your age"))
+        val bot = "ERROR: [youtube] x: Sign in to confirm you’re not a bot. Use --cookies"
+        assertEquals(Problem.BOT, Problem.of(bot))
+        assertEquals(Failure.Kind.EXTRACT, Failure.classify(bot))
+        assertEquals(Failure.Kind.PERMANENT, Failure.classify("Sign in to confirm your age"))
         assertEquals(Problem.SITE_CHANGED, Problem.of("HTTP Error 403: Forbidden"))
         assertEquals(Problem.NETWORK, Problem.of("Unable to resolve host \"x\""))
         assertEquals(Problem.UNKNOWN, Problem.of(null))

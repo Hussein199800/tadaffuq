@@ -216,13 +216,13 @@ fun Thumb(uri: String?, link: String?, kind: String, modifier: Modifier) {
 
 @Composable
 fun problemTitle(p: Problem) = stringResource(when (p) {
-    Problem.SPACE -> R.string.vp_space; Problem.LOGIN -> R.string.vp_login; Problem.UNSUPPORTED -> R.string.vp_unsupported
+    Problem.SPACE -> R.string.vp_space; Problem.BOT -> R.string.vp_bot; Problem.LOGIN -> R.string.vp_login; Problem.UNSUPPORTED -> R.string.vp_unsupported
     Problem.NETWORK -> R.string.vp_network; Problem.SITE_CHANGED -> R.string.vp_site; Problem.UNKNOWN -> R.string.vp_unknown
 })
 
 @Composable
 fun problemFix(p: Problem) = stringResource(when (p) {
-    Problem.SPACE -> R.string.vp_space_fix; Problem.LOGIN -> R.string.vp_login_fix; Problem.UNSUPPORTED -> R.string.vp_unsupported_fix
+    Problem.SPACE -> R.string.vp_space_fix; Problem.BOT -> R.string.vp_bot_fix; Problem.LOGIN -> R.string.vp_login_fix; Problem.UNSUPPORTED -> R.string.vp_unsupported_fix
     Problem.NETWORK -> R.string.vp_network_fix; Problem.SITE_CHANGED -> R.string.vp_site_fix; Problem.UNKNOWN -> R.string.vp_unknown_fix
 })
 

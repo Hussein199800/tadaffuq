@@ -140,6 +140,8 @@
     <string name="v_cookies_clear">حذف ملف الكوكيز</string>
     <string name="vp_space">المساحة لا تكفي</string>
     <string name="vp_space_fix">احذف ملفات لا تحتاجها ثم أعد المحاولة، أو اختر دقة أقل.</string>
+    <string name="vp_bot">الموقع يشك بشبكتك</string>
+    <string name="vp_bot_fix">أطفئ VPN أو بدّل بين الواي فاي وبيانات الهاتف ثم أعد المحاولة. وإن تكرر، أضف ملف الكوكيز من إعدادات الفيديو.</string>
     <string name="vp_login">الموقع يطلب تسجيل الدخول</string>
     <string name="vp_login_fix">المقطع خاص أو مقيّد. أضف ملف كوكيز حسابك من إعدادات الفيديو.</string>
     <string name="vp_unsupported">الرابط غير مدعوم</string>

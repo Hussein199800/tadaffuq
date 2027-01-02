@@ -19,9 +19,13 @@ object Failure {
         RegexOption.IGNORE_CASE,
     )
 
+    /** «Sign in to confirm you're not a bot»: حجب لعنوان الشبكة لا للمقطع؛ سيرفر آخر قد ينجح، فليس فشلاً نهائياً. */
+    val BOT = Regex("not a bot", RegexOption.IGNORE_CASE)
+
     fun classify(message: String?): Kind {
         val m = message.orEmpty()
         return when {
+            BOT.containsMatchIn(m) -> Kind.EXTRACT
             PERMANENT.containsMatchIn(m) -> Kind.PERMANENT
             NETWORK.containsMatchIn(m) -> Kind.NETWORK
             EXTRACT.containsMatchIn(m) -> Kind.EXTRACT

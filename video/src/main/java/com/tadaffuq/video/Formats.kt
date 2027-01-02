@@ -144,11 +144,12 @@ sealed interface Info {
 
 /** سبب الفشل بصيغة تختار لها الواجهة عنواناً وحلاً وزراً. */
 enum class Problem {
-    SPACE, LOGIN, UNSUPPORTED, NETWORK, SITE_CHANGED, UNKNOWN;
+    SPACE, BOT, LOGIN, UNSUPPORTED, NETWORK, SITE_CHANGED, UNKNOWN;
 
     companion object {
         private val RULES = listOf(
             SPACE to "errno 28|no space left|enospc",
+            BOT to Failure.BOT.pattern,
             LOGIN to "sign in|login required|log in|private|cookies|members only|age-restricted|confirm your age",
             UNSUPPORTED to "unsupported url",
             NETWORK to "timed out|network is unreachable|connection (reset|refused|aborted)|temporary failure in name resolution|getaddrinfo|no address associated|failed to resolve|unable to resolve host|unable to download webpage|http error 5\\d\\d",

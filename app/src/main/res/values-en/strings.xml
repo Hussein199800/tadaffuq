@@ -140,6 +140,8 @@
     <string name="v_cookies_clear">Delete cookies file</string>
     <string name="vp_space">Not enough space</string>
     <string name="vp_space_fix">Free up space and retry, or pick a lower quality.</string>
+    <string name="vp_bot">The site distrusts your network</string>
+    <string name="vp_bot_fix">Turn off any VPN or switch between Wi-Fi and mobile data, then retry. If it keeps happening, add a cookies file in Video settings.</string>
     <string name="vp_login">The site requires sign-in</string>
     <string name="vp_login_fix">The clip is private or restricted. Add your account cookies file in Video settings.</string>
     <string name="vp_unsupported">Link not supported</string>
