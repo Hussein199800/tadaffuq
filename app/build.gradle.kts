@@ -93,6 +93,7 @@ android {
         }
     }
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true // لقسم الفيديو (NewPipe يحتاج java.nio تحت أندرويد 13)
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -111,7 +112,8 @@ android {
             }
         }
     }
-    packaging { jniLibs { useLegacyPackaging = false }; resources { excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/9/OSGI-INF/MANIFEST.MF") } }
+    // مكتبات yt-dlp وبايثون وFFmpeg برامج تُشغَّل من القرص، فيجب أن تُفك عند التثبيت
+    packaging { jniLibs { useLegacyPackaging = true }; resources { excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/versions/9/OSGI-INF/MANIFEST.MF") } }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
 }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
@@ -119,6 +121,9 @@ kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarg
 dependencies {
     implementation(project(":data"))
     implementation(project(":torrent"))
+    coreLibraryDesugaring(libs.desugar.nio)
+    // محرك سَيْل وقسم الفيديو في نسخة GitHub فقط (سياسة Google Play تمنع تنزيل يوتيوب)
+    "githubImplementation"(project(":video"))
     implementation(libs.libtorrent4j.arm64)
     implementation(libs.libtorrent4j.arm)
     implementation(libs.libtorrent4j.x64)

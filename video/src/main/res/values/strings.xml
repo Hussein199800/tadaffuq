@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vn_section">قسم الفيديو</string>
+    <string name="vn_done">اكتمل التنزيل</string>
+    <string name="vn_failed">تعذّر التنزيل</string>
+    <string name="vn_queue_done">انتهى طابور الفيديو</string>
+    <string name="vn_sum_ok">اكتمل %1$s</string>
+    <string name="vn_sum">اكتمل %1$s، وتعذّر %2$s</string>
+    <string name="vn_active_n">تنزيلات الفيديو الجارية: %1$s</string>
+    <string name="vn_active">يُنزَّل الآن</string>
+    <string name="vn_pause">إيقاف مؤقت</string>
+    <string name="vn_cancel">إلغاء</string>
+    <string name="vn_ch_active">الفيديو: التنزيلات الجارية</string>
+    <string name="vn_ch_done">الفيديو: اكتمال التنزيل</string>
+    <string name="vn_ch_tools">الفيديو: المعالجة الجارية</string>
+    <string name="vn_ch_tools_done">الفيديو: انتهاء المعالجة</string>
+</resources>

@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SelectAll
@@ -66,7 +67,7 @@ enum class Filter(val label: Int, val match: (TaskStatus) -> Boolean) {
 }
 
 @Composable
-fun DownloadsScreen(vm: MainViewModel, onAdd: () -> Unit, padding: PaddingValues, tvm: com.tadaffuq.app.ui.torrent.TorrentViewModel = androidx.hilt.navigation.compose.hiltViewModel()) {
+fun DownloadsScreen(vm: MainViewModel, onAdd: () -> Unit, padding: PaddingValues, tvm: com.tadaffuq.app.ui.torrent.TorrentViewModel = androidx.hilt.navigation.compose.hiltViewModel(), onFiles: (() -> Unit)? = null) {
     val torrents by tvm.torrents.collectAsState()
     val tlive by tvm.live.collectAsState()
     var torrentDetail by rememberSaveable { mutableStateOf<String?>(null) }
@@ -91,6 +92,7 @@ fun DownloadsScreen(vm: MainViewModel, onAdd: () -> Unit, padding: PaddingValues
                 LargeTitle(stringResource(R.string.tab_downloads), sr(R.string.downloads_sub, tasks.count { it.status.isActive } + torrentActive, tasks.count { it.status.isWaiting })) {
                     if (tasks.any { it.status.isActive || it.status.isWaiting }) IconButton(onClick = vm::pauseAll) { Icon(Icons.Rounded.Pause, stringResource(R.string.action_pause_all), tint = com.tadaffuq.app.ui.components.roleColor(com.tadaffuq.app.ui.components.Role.PAUSE)) }
                     if (tasks.any { it.status == TaskStatus.PAUSED }) IconButton(onClick = vm::resumeAll) { Icon(Icons.Rounded.PlayArrow, stringResource(R.string.action_resume_all), tint = com.tadaffuq.app.ui.components.roleColor(com.tadaffuq.app.ui.components.Role.START)) }
+                    if (onFiles != null) com.tadaffuq.app.ui.components.RoundAction(Icons.Rounded.Folder, stringResource(R.string.tab_files), onFiles)
                 }
             } else {
                 SelectionBar(

@@ -1,6 +1,5 @@
 package com.tadaffuq.app.ui.browser
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -16,6 +15,8 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -23,13 +24,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
+import com.tadaffuq.app.ui.components.glass
 import com.tadaffuq.app.ui.components.Hairline
 import com.tadaffuq.app.ui.components.SectionHeader
 import com.tadaffuq.app.ui.components.Tint
@@ -158,7 +159,7 @@ fun BrowserScreen(padding: PaddingValues, onDownload: (AddRequest) -> Unit, bloc
     BackHandler(enabled = !home) { if (tab.canBack.value) tab.webView.goBack() else tab.home.value = true }
 
     Column(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding())) {
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Surface(color = androidx.compose.ui.graphics.Color.Transparent) {
             Column {
                 Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 2.dp, top = 5.dp, bottom = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                     AddressBar(tab.id, url, tab.private, loading = !home && tab.progress.value in 1..99, modifier = Modifier.weight(1f), onGo = ::go,
@@ -223,7 +224,15 @@ fun BrowserScreen(padding: PaddingValues, onDownload: (AddRequest) -> Unit, bloc
             }
             // يظهر فقط حين توجد ملفات فعلاً في الصفحة، بعددها
             val n = tab.files.value.size
-            if (n > 0) Row(
+            // صفحة مقطع في موقع فيديو: تُنزَّل بمحرك قسم الفيديو
+            if (!home && com.tadaffuq.app.ui.video.VideoSection.handles(tab.url.value)) Row(
+                Modifier.align(Alignment.BottomCenter).padding(14.dp).heightIn(min = 52.dp).clip(RoundedCornerShape(26.dp)).background(com.tadaffuq.app.ui.components.Flow.VIDEO.brush)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Button) { onDownload(AddRequest(tab.url.value)) }.padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Rounded.SmartDisplay, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(22.dp))
+                Text(stringResource(R.string.v_grab_page), color = androidx.compose.ui.graphics.Color.White, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 8.dp))
+            } else if (n > 0) Row(
                 Modifier.align(Alignment.BottomEnd).padding(14.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(T.extra.info)
                     .clickable(role = androidx.compose.ui.semantics.Role.Button) { tab.scan { picking = true } }.padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -296,7 +305,7 @@ private fun AddressBar(tabId: Long, url: String, private: Boolean, loading: Bool
     val focus = remember(tabId) { FocusRequester() }
     val manager = LocalFocusManager.current
     Row(
-        modifier.heightIn(min = 42.dp).clip(RoundedCornerShape(21.dp)).background(MaterialTheme.colorScheme.background)
+        modifier.heightIn(min = 48.dp).glass(24)
             .then(if (editing) Modifier else Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { text = TextFieldValue(url, TextRange(0, url.length)); editing = true })
             .padding(start = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -344,7 +353,7 @@ private fun StartPage(private: Boolean, bookmarks: List<BookmarkEntity>, history
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 20.dp)) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.art_browser), null, Modifier.size(52.dp))
+                com.tadaffuq.app.ui.components.TintIcon(Icons.Rounded.Language, com.tadaffuq.app.ui.components.Tint.VIOLET)
                 Text(stringResource(if (!private) R.string.start_tip else if (BrowserTabs.privateIsolated) R.string.private_note_isolated else R.string.private_note),
                     style = MaterialTheme.typography.bodySmall, color = T.extra.secondaryText, modifier = Modifier.weight(1f).padding(start = 12.dp))
             }

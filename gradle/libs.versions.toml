@@ -74,6 +74,15 @@ hilt-navigation-compose = { module = "androidx.hilt:hilt-navigation-compose", ve
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-webkit = { module = "androidx.webkit:webkit", version.ref = "webkit" }
 androidx-test-core = { module = "androidx.test:core", version = "1.7.0" }
+ytdl-library = { module = "io.github.junkfood02.youtubedl-android:library", version = "0.18.1" }
+ytdl-ffmpeg = { module = "io.github.junkfood02.youtubedl-android:ffmpeg", version = "0.18.1" }
+ytdl-aria2c = { module = "io.github.junkfood02.youtubedl-android:aria2c", version = "0.18.1" }
+newpipe-extractor = { module = "com.github.TeamNewPipe:NewPipeExtractor", version = "v0.26.5" }
+media3-transformer = { module = "androidx.media3:media3-transformer", version = "1.10.1" }
+media3-effect = { module = "androidx.media3:media3-effect", version = "1.10.1" }
+media3-common = { module = "androidx.media3:media3-common", version = "1.10.1" }
+desugar-nio = { module = "com.android.tools:desugar_jdk_libs_nio", version = "2.1.5" }
+org-json = { module = "org.json:json", version = "20240303" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

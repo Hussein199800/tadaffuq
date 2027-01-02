@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vn_section">Video section</string>
+    <string name="vn_done">Download finished</string>
+    <string name="vn_failed">Download failed</string>
+    <string name="vn_queue_done">Video queue finished</string>
+    <string name="vn_sum_ok">%1$s finished</string>
+    <string name="vn_sum">%1$s finished, %2$s failed</string>
+    <string name="vn_active_n">%1$s videos downloading</string>
+    <string name="vn_active">Downloading</string>
+    <string name="vn_pause">Pause</string>
+    <string name="vn_cancel">Cancel</string>
+    <string name="vn_ch_active">Video: active downloads</string>
+    <string name="vn_ch_done">Video: finished downloads</string>
+    <string name="vn_ch_tools">Video: processing</string>
+    <string name="vn_ch_tools_done">Video: processing finished</string>
+</resources>

@@ -13,9 +13,6 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -30,16 +27,9 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Download
-import androidx.compose.material.icons.rounded.Folder
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,7 +40,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -61,6 +50,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.tadaffuq.app.download.DownloadManager
 import com.tadaffuq.app.ui.MainViewModel
+import com.tadaffuq.app.ui.appTabs
 import com.tadaffuq.app.ui.add.AddRequest
 import com.tadaffuq.app.ui.add.AddSheet
 import com.tadaffuq.app.ui.browser.BrowserScreen
@@ -72,7 +62,9 @@ import com.tadaffuq.app.ui.more.LinksScreen
 import com.tadaffuq.app.ui.more.MoreScreen
 import com.tadaffuq.app.ui.more.ReportsScreen
 import com.tadaffuq.app.ui.more.TrashScreen
+import com.tadaffuq.app.ui.components.ground
 import com.tadaffuq.app.ui.theme.TadaffuqTheme
+import com.tadaffuq.app.ui.video.VideoSection
 import com.tadaffuq.engine.LinkTools
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -85,6 +77,7 @@ class MainActivity : AppCompatActivity() {
     private val vm: MainViewModel by viewModels()
     private var pending by mutableStateOf<AddRequest?>(null)
     private var pendingTorrent by mutableStateOf<com.tadaffuq.app.ui.torrent.TorrentRequest?>(null)
+    private var videoLink by mutableStateOf<String?>(null)
     private var jumpTo by mutableStateOf<String?>(null)
     private var clipboardLink by mutableStateOf<String?>(null)
     private var lastClip: String? = null
@@ -96,7 +89,7 @@ class MainActivity : AppCompatActivity() {
         val r = awaitingStorage ?: return@registerForActivityResult
         awaitingStorage = null
         if (!granted) android.widget.Toast.makeText(this, R.string.storage_denied, android.widget.Toast.LENGTH_LONG).show()
-        pending = r
+        deliver(r)
     }
 
     private val pickTorrent = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(::readTorrent) }
@@ -151,6 +144,7 @@ class MainActivity : AppCompatActivity() {
             }
             ACTION_ADD -> add(AddRequest(""))
             ACTION_DOWNLOADS -> jumpTo = "downloads"
+            ACTION_VIDEO -> jumpTo = "video"
             ACTION_RESUME_ALL -> {
                 jumpTo = "downloads"
                 if (intent.getStringExtra(EXTRA_NONCE) == com.tadaffuq.app.download.internalNonce(this)) lifecycleScope.launch { manager.resumeAll() }
@@ -179,11 +173,18 @@ class MainActivity : AppCompatActivity() {
             storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
             return
         }
-        pending = req
+        deliver(req)
     }
 
-    /** لكل تبويب لونه: أيقونة مشبعة دائماً، وخلفية باستيل للمختار (لا كحلي ورمادي فقط). */
-    private data class Tab(val route: String, val label: Int, val icon: ImageVector, val tint: com.tadaffuq.app.ui.components.Tint)
+    /** رابط واحد من موقع فيديو يذهب إلى قسمه (محرك سَيْل)؛ وما عداه إلى مدير الملفات. */
+    private fun deliver(req: AddRequest) {
+        val link = LinkTools.extract(req.text).singleOrNull()
+        if (link != null && VideoSection.handles(link)) video(link) else pending = req
+    }
+
+    private fun video(link: String) { videoLink = link; pending = null; jumpTo = "video" }
+
+    private fun openSite(url: String) { com.tadaffuq.app.ui.browser.BrowserTabs.open(this, url); jumpTo = "browser" }
 
     @Composable
     private fun UpdateHost(dismissedCode: Int) {
@@ -209,16 +210,11 @@ class MainActivity : AppCompatActivity() {
     private fun App() {
         val nav = rememberNavController()
         val settings by vm.settings.collectAsState()
-        val tabs = listOf(
-            Tab("home", R.string.tab_home, Icons.Rounded.Home, com.tadaffuq.app.ui.components.Tint.BLUE),
-            Tab("browser", R.string.tab_browser, Icons.Rounded.Language, com.tadaffuq.app.ui.components.Tint.VIOLET),
-            Tab("downloads", R.string.tab_downloads, Icons.Rounded.Download, com.tadaffuq.app.ui.components.Tint.MINT),
-            Tab("files", R.string.tab_files, Icons.Rounded.Folder, com.tadaffuq.app.ui.components.Tint.AMBER),
-            Tab("more", R.string.tab_more, Icons.Rounded.MoreHoriz, com.tadaffuq.app.ui.components.Tint.CORAL),
-        )
+        val tabs = appTabs()
         val entry by nav.currentBackStackEntryAsState()
         val route = entry?.destination?.route
-        val tabRoute = when (route) { null, "links", "vault", "reports", "trash" -> "home"; "advanced", "about", "rules", "backup" -> "more"; else -> route }
+        val tabRoute = when (route) { null, "links", "vault", "reports", "trash" -> "home"; "files" -> if (tabs.any { it.route == "files" }) "files" else "home"
+            "videoSettings" -> "video"; "advanced", "about", "rules", "backup" -> "more"; else -> route }
         fun go(r: String) = nav.navigate(r) {
             popUpTo(nav.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
@@ -228,16 +224,14 @@ class MainActivity : AppCompatActivity() {
 
         // الشاشات الكبيرة والأجهزة اللوحية: شريط تنقل جانبي ومحتوى بعرض مريح للقراءة
         val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
-        // رأس الرئيسية يمتد خلف شريط الحالة، وأيقونات الشريط تتبع ما تحتها (لا وضع النظام)
-        val heroStrip = !wide && (route == null || route == "home")
         val dark = com.tadaffuq.app.ui.components.isDark()
         androidx.compose.runtime.SideEffect {
             androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
-                isAppearanceLightStatusBars = !dark && !heroStrip
+                isAppearanceLightStatusBars = !dark
                 isAppearanceLightNavigationBars = !dark
             }
         }
-        Row(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize().ground()) {
         if (wide) androidx.compose.material3.NavigationRail(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier.windowInsetsPadding(WindowInsets.systemBars),
@@ -262,23 +256,9 @@ class MainActivity : AppCompatActivity() {
         }
         Scaffold(
             modifier = Modifier.weight(1f),
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
             bottomBar = {
-                if (!wide) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                    tabs.forEach { t ->
-                        val c = if (com.tadaffuq.app.ui.components.isDark()) t.tint.dark else t.tint.light
-                        NavigationBarItem(
-                            selected = tabRoute == t.route,
-                            onClick = { go(t.route) },
-                            icon = { Icon(t.icon, null) },
-                            label = { Text(stringResource(t.label), style = MaterialTheme.typography.labelSmall) },
-                            colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
-                                selectedIconColor = c, selectedTextColor = c, indicatorColor = c.copy(alpha = 0.16f),
-                                unselectedIconColor = c.copy(alpha = 0.72f), unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            ),
-                        )
-                    }
-                }
+                if (!wide) com.tadaffuq.app.ui.components.FloatingBar(tabs, tabRoute, ::go)
             },
             floatingActionButton = {
                 if (!wide && tabRoute == "downloads") ExtendedFloatingActionButton(
@@ -293,7 +273,6 @@ class MainActivity : AppCompatActivity() {
         ) { inner ->
             // الحاوية نفسها تبتعد عن شريط الحالة وفتحة الكاميرا (الأفقي)، فلا يمرّ المحتوى تحتها عند التمرير
             val padding = PaddingValues(top = 0.dp, bottom = inner.calculateBottomPadding())
-            if (heroStrip) Box(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.safeDrawing).background(com.tadaffuq.app.ui.theme.T.extra.hero))
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(androidx.compose.foundation.layout.WindowInsetsSides.Top + androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)), contentAlignment = Alignment.TopCenter) {
             val motion = !com.tadaffuq.app.ui.components.LocalReduceMotion.current
             NavHost(nav, startDestination = "home", modifier = Modifier.fillMaxSize().then(if (wide && route != "browser") Modifier.widthIn(max = 840.dp) else Modifier),
@@ -305,13 +284,24 @@ class MainActivity : AppCompatActivity() {
             ) {
                 composable("home") {
                     HomeScreen(vm, clipboardLink, onAdd = { link -> clipboardLink = null; add(AddRequest(link.orEmpty())) }, onOpen = { r -> if (tabs.any { it.route == r }) go(r) else nav.navigate(r) },
-                        onTorrent = { runCatching { pickTorrent.launch(arrayOf("application/x-bittorrent", "application/octet-stream", "*/*")) } }, padding = padding)
+                        video = VideoSection.activity(), onTorrent = { runCatching { pickTorrent.launch(arrayOf("application/x-bittorrent", "application/octet-stream", "*/*")) } }, padding = padding)
                 }
                 composable("browser") {
                     BrowserScreen(PaddingValues(top = padding.calculateTopPadding(), bottom = inner.calculateBottomPadding()), onDownload = { add(it) },
                         blockPopups = settings.blockPopups, blockTrackers = settings.blockTrackers, desktop = settings.desktopMode)
                 }
-                composable("downloads") { DownloadsScreen(vm, { add(AddRequest("")) }, padding) }
+                composable("downloads") { DownloadsScreen(vm, { add(AddRequest("")) }, padding, onFiles = if (VideoSection.AVAILABLE) ({ nav.navigate("files") }) else null) }
+                if (VideoSection.AVAILABLE) {
+                    composable("video") {
+                        // Android 9 فقط: الحفظ في «التنزيلات» يحتاج الإذن قبل أول مقطع
+                        LaunchedEffect(Unit) {
+                            if (Build.VERSION.SDK_INT <= 28 && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
+                                storagePermission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                        }
+                        VideoSection.Screen(videoLink, { videoLink = null }, ::openSite, { nav.navigate("videoSettings") }, padding)
+                    }
+                    composable("videoSettings") { VideoSection.SettingsScreen(padding) { nav.popBackStack() } }
+                }
                 composable("files") { FilesScreen(vm, padding) }
                 composable("more") { MoreScreen(vm, padding) { nav.navigate(it) } }
                 composable("advanced") { com.tadaffuq.app.ui.more.AdvancedSettingsScreen(vm, padding) { nav.popBackStack() } }
@@ -333,13 +323,15 @@ class MainActivity : AppCompatActivity() {
         UpdateHost(settings.updateDismissedCode)
         pending?.let { req ->
             AddSheet(req, onDismiss = { pending = null }, onTorrent = { m -> pending = null; pendingTorrent = com.tadaffuq.app.ui.torrent.TorrentRequest(magnet = m) },
-                onOpenPage = { url -> pending = null; com.tadaffuq.app.ui.browser.BrowserTabs.open(this@MainActivity, url); jumpTo = "browser" })
+                onOpenPage = { url -> pending = null; openSite(url) }, onVideo = if (VideoSection.AVAILABLE) ::video else null)
         }
         pendingTorrent?.let { r -> com.tadaffuq.app.ui.torrent.TorrentAddSheet(r, onDismiss = { pendingTorrent = null }) }
     }
 
     companion object {
         const val ACTION_ADD = "com.tadaffuq.app.ADD"
+        /** من إشعارات قسم الفيديو */
+        const val ACTION_VIDEO = "com.tadaffuq.app.VIDEO"
         const val ACTION_DOWNLOADS = "com.tadaffuq.app.DOWNLOADS"
         const val ACTION_RESUME_ALL = "com.tadaffuq.app.RESUME_ALL_UI"
         const val EXTRA_NONCE = "nonce"

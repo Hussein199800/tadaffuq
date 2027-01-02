@@ -41,7 +41,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -78,7 +77,7 @@ val LocalReduceMotion = androidx.compose.runtime.staticCompositionLocalOf { fals
 /** عنوان كبير بروح Apple مع سطر رمادي اختياري. */
 @Composable
 fun LargeTitle(title: String, subtitle: String? = null, trailing: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 16.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.onBackground)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = T.extra.secondaryText)
@@ -89,25 +88,19 @@ fun LargeTitle(title: String, subtitle: String? = null, trailing: @Composable Ro
 
 @Composable
 fun SectionHeader(text: String, action: String? = null, onAction: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 12.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleSmall, color = T.extra.secondaryText, modifier = Modifier.weight(1f))
+    Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 16.dp, top = 18.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
         if (action != null && onAction != null) TextButton(onClick = onAction) { Text(action) }
     }
 }
 
 @Composable
 fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, padding: PaddingValues = PaddingValues(16.dp), content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp),
-        shape = MaterialTheme.shapes.large,
-        color = T.extra.card,
-        tonalElevation = 0.dp,
-    ) {
-        Column(
-            Modifier.then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(padding),
-            content = content,
-        )
-    }
+    Column(
+        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp).glass(24)
+            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(padding),
+        content = content,
+    )
 }
 
 /** صف إعداد: عنوان وسطر شرح دائماً، وعنصر تحكم في الطرف. */

@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -24,7 +23,9 @@ import com.tadaffuq.app.ui.files.FilesScreen
 import com.tadaffuq.app.ui.home.HomeScreen
 import com.tadaffuq.app.ui.more.MoreScreen
 import com.tadaffuq.app.ui.more.ReportsScreen
+import com.tadaffuq.app.ui.components.ground
 import com.tadaffuq.app.ui.theme.TadaffuqTheme
+import com.tadaffuq.app.ui.video.VideoActivity
 import com.tadaffuq.data.AppDatabase
 import com.tadaffuq.data.NetKind
 import com.tadaffuq.data.SettingsRepository
@@ -97,7 +98,7 @@ class ScreenshotTest {
         java.util.Locale.setDefault(java.util.Locale.forLanguageTag(if (ar) "ar" else "en"))
         rule.setContent {
             TadaffuqTheme(if (dark) ThemeMode.DARK else ThemeMode.LIGHT, fontScale = textSize.scale, accent = com.tadaffuq.app.ui.theme.pairedAccent(palette), palette = palette) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
+                Surface(Modifier.fillMaxSize().ground(), color = androidx.compose.ui.graphics.Color.Transparent) { content() }
             }
         }
         rule.waitForIdle()
@@ -119,9 +120,15 @@ class ScreenshotTest {
     }
 
     private val pad = PaddingValues()
+    private val busy = VideoActivity(running = 1, waiting = 2, speed = 2_600_000, done = 38_000_000, total = 92_000_000)
 
-    @Test fun home_ar_light() = shoot("home_ar_light", true, false) { HomeScreen(vm, "https://example.org/files/archive-2025.zip", {}, {}, {}, pad) }
-    @Test fun home_ar_dark() = shoot("home_ar_dark", true, true) { HomeScreen(vm, null, {}, {}, {}, pad) }
+    /** الرئيسية بشريطها العائم كما يراها المستخدم. */
+    @Composable private fun Home(link: String?, video: VideoActivity?) = androidx.compose.material3.Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent, bottomBar = { com.tadaffuq.app.ui.components.FloatingBar(com.tadaffuq.app.ui.appTabs(), "home") {} },
+    ) { HomeScreen(vm, link, {}, {}, {}, it, video) }
+
+    @Test fun home_ar_light() = shoot("home_ar_light", true, false) { Home("https://example.org/files/archive-2025.zip", busy) }
+    @Test fun home_ar_dark() = shoot("home_ar_dark", true, true) { Home(null, busy) }
     @Test fun home_en_light() = shoot("home_en_light", false, false) { HomeScreen(vm, null, {}, {}, {}, pad) }
     @Test fun downloads_ar_light() = shoot("downloads_ar_light", true, false) { DownloadsScreen(vm, {}, pad, tvm) }
     @Test fun downloads_en_dark() = shoot("downloads_en_dark", false, true) { DownloadsScreen(vm, {}, pad, tvm) }
@@ -171,7 +178,7 @@ class ScreenshotTest {
     @Test fun m_more_light() = shoot("m_more_light", true, false) { MoreScreen(vm, pad) {} }
     @Test fun more_en_dark() = shoot("more_en_dark", false, true) { MoreScreen(vm, pad) {} }
     // الرئيسية بلا أي تنزيل، وأثناء تنزيل، وعلى شاشة أفقية
-    @Test fun home_empty() { runBlocking { db.tasks().all().forEach { db.tasks().delete(listOf(it.id)) } }; shoot("home_empty", true, false) { HomeScreen(vm, null, {}, {}, {}, pad) } }
+    @Test fun home_empty() { runBlocking { db.tasks().all().forEach { db.tasks().delete(listOf(it.id)) } }; shoot("home_empty", true, false) { Home(null, VideoActivity()) } }
     @Test @org.robolectric.annotation.Config(qualifiers = "w891dp-h411dp-xxhdpi") fun home_land() = shoot("home_land", true, false) { HomeScreen(vm, null, {}, {}, {}, pad) }
     private val bvm by lazy { com.tadaffuq.app.ui.browser.BrowserViewModel(db) }
     @Composable private fun Browser() = com.tadaffuq.app.ui.browser.BrowserScreen(pad, {}, blockPopups = true, blockTrackers = false, desktop = false, vm = bvm)

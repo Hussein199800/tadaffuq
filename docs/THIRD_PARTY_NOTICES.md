@@ -211,3 +211,9 @@
 | org.libtorrent4j | libtorrent4j-android-x86_64 | 2.1.0-39 | MIT |
 | org.slf4j | slf4j-api | 1.7.36 | MIT |
 | org.tukaani | xz | 1.10 | 0BSD |
+
+## قسم الفيديو (نسخة GitHub فقط)
+- youtubedl-android (yt-dlp وPython وFFmpeg وaria2) — GPL-3.0
+- NewPipeExtractor — GPL-3.0
+- AndroidX Media3 — Apache-2.0
+- desugar_jdk_libs — GPL-2.0 مع استثناء Classpath

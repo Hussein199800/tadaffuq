@@ -21,5 +21,6 @@ class TadaffuqApp : Application(), Configuration.Provider {
         com.tadaffuq.app.download.StorageDirs.init(this)
         manager.start()
         torrents.start()
+        com.tadaffuq.app.ui.video.VideoSection.start(this)
     }
 }

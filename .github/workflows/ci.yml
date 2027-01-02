@@ -27,6 +27,9 @@ jobs:
           key: debug-keystore-v1
       - name: Engine, torrent and data tests
         run: chmod +x gradlew && ./gradlew :engine:test :torrent:test :data:testDebugUnitTest --no-daemon
+      # اختبارات أدوات الوسائط تشغّل FFmpeg حقيقياً على ملفات مولّدة
+      - name: Video engine tests
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && ./gradlew :video:testDebugUnitTest --no-daemon
       - name: App tests (Robolectric)
         env:
           TADAFFUQ_SHOTS: ${{ github.workspace }}/build/shots
@@ -48,6 +51,8 @@ jobs:
           sheet s3 m_more_light.png about_ar_light.png m_downloads_navy_mint_light.png
           sheet s4 home_ar_light_large.png m_home_ivory_black_light.png m_home_orange_violet_dark.png home_en_light.png
           sheet s5 home_land.png
+          sheet s7 video_queue_light.png video_queue_dark.png video_done_light.png
+          sheet s8 video_sheet.png video_playlist.png video_settings_light.png video_failed.png
           sheet s6 set_storage_ar_light.png reports_ar_dark.png m_files_light.png
       - uses: actions/upload-artifact@v4
         if: failure()

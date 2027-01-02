@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
@@ -114,6 +115,12 @@ private fun Hub(s: Settings, padding: PaddingValues, navigate: (String) -> Unit,
     val ctx = LocalContext.current
     LazyColumn(contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 24.dp)) {
         item { LargeTitle(stringResource(R.string.tab_more), stringResource(R.string.set_hub_sub)) }
+        // إعدادات محرك الفيديو لحالها: لا تختلط بإعدادات تنزيل الملفات
+        if (com.tadaffuq.app.ui.video.VideoSection.AVAILABLE) item {
+            Card(padding = PaddingValues(vertical = 4.dp)) {
+                HubRow(Icons.Rounded.SmartDisplay, Tint.ROSE, stringResource(R.string.v_settings), stringResource(R.string.v_settings_hub)) { navigate("videoSettings") }
+            }
+        }
         item {
             Card(padding = PaddingValues(vertical = 4.dp)) {
                 HubRow(Icons.Rounded.Download, Tint.BLUE, stringResource(R.string.hub_download),
