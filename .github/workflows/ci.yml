@@ -12,20 +12,72 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_USER_HOME: /home/runner/.android
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
+      # مفتاح debug مولَّد على خادم CI ومحفوظ في ذاكرته فقط (لا يُرفع): نسخ التجربة تُحدَّث فوق بعضها
+      - uses: actions/cache@v4
+        with:
+          path: /home/runner/.android/debug.keystore
+          key: debug-keystore-v1
       - name: Engine, torrent and data tests
         run: chmod +x gradlew && ./gradlew :engine:test :torrent:test :data:testDebugUnitTest --no-daemon
+      # اختبارات أدوات الوسائط تشغّل FFmpeg حقيقياً على ملفات مولّدة
+      - name: Video engine tests
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && ./gradlew :video:testDebugUnitTest :app:compileGithubDebugUnitTestKotlin :app:compilePlayDebugKotlin --continue --no-daemon
       - name: App tests (Robolectric)
+        env:
+          TADAFFUQ_SHOTS: ${{ github.workspace }}/build/shots
         run: ./gradlew :app:testGithubDebugUnitTest --no-daemon
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots-${{ github.sha }}
+          path: build/shots/*.png
+      # لمراجعة اللقطات من بيئة لا تصل إلى مخزن الملفات: صفحات مصغّرة في السجل، فقط حين تطلبها رسالة الـ commit بـ [shots]
+      - name: Shots preview in log
+        if: always() && github.event_name == 'push' && contains(github.event.head_commit.message, '[shots]')
+        run: |
+          sudo apt-get install -y -qq imagemagick > /dev/null
+          cd build/shots
+          sheet() { out=$1; shift; montage "$@" -resize 460x -tile x1 -geometry +6+0 -background gray "/tmp/$out.jpg"; echo "SHOT-BEGIN $out"; convert "/tmp/$out.jpg" -quality 72 - | base64 -w 3000; echo "SHOT-END $out"; }
+          sheet s1 home_ar_light.png home_ar_dark.png home_empty.png
+          sheet s2 browser_start_light.png browser_start_dark.png browser_page_light.png
+          sheet s3 m_more_light.png about_ar_light.png m_downloads_navy_mint_light.png
+          sheet s4 home_ar_light_large.png m_home_ivory_black_light.png m_home_orange_violet_dark.png home_en_light.png
+          sheet s5 home_land.png
+          sheet s7 video_queue_light.png video_queue_dark.png video_done_light.png
+          sheet s8 video_sheet.png video_playlist.png video_settings_light.png video_failed.png
+          sheet s6 set_storage_ar_light.png reports_ar_dark.png m_files_light.png
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-report-${{ github.sha }}
+          path: app/build/reports/tests
       - name: Android Lint (release)
         run: ./gradlew :app:lintGithubRelease :app:lintPlayRelease --no-daemon
-      - name: Build APKs
-        run: ./gradlew :app:assembleGithubDebug :app:assembleGithubRelease --no-daemon
+      # كل نسخة في أمر: محركات الفيديو كبيرة، وتغليف النسختين معاً مع R8 يستنفد الذاكرة
+      - name: Build beta APKs
+        run: ./gradlew :app:assembleGithubBeta --stacktrace --no-daemon
+      # نسخة التجربة لأغلب الهواتف وحدها (تنزيل صغير)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tadaffuq-beta-${{ github.sha }}
+          path: app/build/outputs/apk/github/beta/*arm64-v8a*.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emulator-${{ github.sha }}
+          path: app/build/outputs/apk/github/beta/*x86_64*.apk
+          retention-days: 1
+      - name: Build release APKs
+        run: ./gradlew :app:assembleGithubRelease --stacktrace --no-daemon
+      - name: APK sizes and disk
+        run: ls -lh app/build/outputs/apk/github/*/*.apk; df -h . | tail -1
       # AGP لا يسمح بتقسيم المعماريات أثناء بناء AAB، لذا أمر منفصل
       - name: Build AAB
         run: ./gradlew :app:bundlePlayRelease --no-daemon
@@ -39,9 +91,38 @@ jobs:
           # الاسم يحمل الـ commit، وأسماء الملفات تحمل versionName وversionCode والـ commit
           name: tadaffuq-${{ github.sha }}
           path: |
-            app/build/outputs/apk/github/debug/*.apk
+            app/build/outputs/apk/github/beta/*.apk
             app/build/outputs/apk/github/release/*.apk
             app/build/outputs/bundle/playRelease/*.aab
+
+  # تجربة على محاكٍ: تشغيل النسخة المصغّرة (R8) فعلاً وتنزيل مقطع. فقط حين تطلبها رسالة الـ commit بـ [device]
+  device:
+    name: تجربة على محاكٍ
+    runs-on: ubuntu-latest
+    needs: build
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[device]')
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: emulator-${{ github.sha }}
+          path: apk
+      - name: KVM and tools
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg imagemagick > /dev/null
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          profile: pixel_6
+          disk-size: 4096M
+          script: tools/device-check.sh apk/*.apk
+      - name: Shots in log
+        if: always()
+        run: |
+          cd build/device && for f in *.png; do echo "SHOT-BEGIN d_${f%.png}"; convert "$f" -resize 420x -quality 72 jpg:- | base64 -w 3000; echo "SHOT-END"; done
 
   secrets:
     name: فحص الأسرار

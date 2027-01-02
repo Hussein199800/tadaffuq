@@ -571,16 +571,9 @@ class DownloadManager @Inject constructor(
 
     private val client: OkHttpClient get() = clients.get(settings)
 
-    /** رمز Hugging Face يُرسل لمضيفه فقط (OkHttp يحذفه عند التحويل لمضيف آخر)، ولا يُحفظ في قاعدة البيانات. */
-    /** ترويسات المهمة المحفوظة ثم تفويض Hugging Face إن وُجد (يغلب). */
+    /** ترويسات المهمة المحفوظة. */
     private fun taskHeaders(t: TaskEntity): Map<String, String> =
-        com.tadaffuq.engine.ExtraHeaders.parse(com.tadaffuq.app.core.FieldCrypt.open(t.headers)) + hubAuth(t.url)
-
-    private fun hubAuth(url: String): Map<String, String> {
-        val host = runCatching { java.net.URI(url).host }.getOrNull() ?: return emptyMap()
-        if (host != "huggingface.co") return emptyMap()
-        return credentials.hfToken()?.let { mapOf("Authorization" to "Bearer $it") } ?: emptyMap()
-    }
+        com.tadaffuq.engine.ExtraHeaders.parse(com.tadaffuq.app.core.FieldCrypt.open(t.headers))
 
     /**
      * مع المرايا: تُرتَّب حسب سرعة عيّنة حقيقية بعد التحقق من تطابق المحتوى، وعند فشل مصدر

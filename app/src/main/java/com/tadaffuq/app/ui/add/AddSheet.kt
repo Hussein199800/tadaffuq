@@ -57,7 +57,7 @@ import com.tadaffuq.engine.FileNames
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun AddSheet(request: AddRequest, onDismiss: () -> Unit, onTorrent: (String) -> Unit = {}, onOpenPage: ((String) -> Unit)? = null, vm: AddViewModel = hiltViewModel()) {
+fun AddSheet(request: AddRequest, onDismiss: () -> Unit, onTorrent: (String) -> Unit = {}, onOpenPage: ((String) -> Unit)? = null, onVideo: ((String) -> Unit)? = null, vm: AddViewModel = hiltViewModel()) {
     LaunchedEffect(request) { vm.open(request) }
     val s by vm.state.collectAsState()
     val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -94,6 +94,7 @@ fun AddSheet(request: AddRequest, onDismiss: () -> Unit, onTorrent: (String) -> 
                     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)) {
                         com.tadaffuq.app.ui.components.RoleBanner(com.tadaffuq.app.ui.components.Role.PAUSE, stringResource(R.string.add_web_page))
                         androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (onVideo != null) com.tadaffuq.app.ui.components.RoleButton(com.tadaffuq.app.ui.components.Role.START, stringResource(R.string.v_try_page), { onVideo(page) }, filled = true)
                             if (onOpenPage != null) androidx.compose.material3.FilledTonalButton(onClick = { onOpenPage(page) }) { Text(stringResource(R.string.open_in_app_browser)) }
                             OutlinedButton(onClick = { com.tadaffuq.app.core.OtherBrowser.open(ctx, page); onDismiss() }) { Text(stringResource(R.string.open_in_other_browser)) }
                         }

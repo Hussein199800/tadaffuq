@@ -63,6 +63,11 @@ class QuickAddActivity : AppCompatActivity() {
         }.getOrNull().orEmpty()
         when {
             TorrentEngine.isMagnet(text.trim()) -> torrent = TorrentRequest(magnet = text.trim())
+            // مقطع من موقع فيديو: نافذته في قسم الفيديو داخل التطبيق
+            LinkTools.extract(text).singleOrNull()?.let(com.tadaffuq.app.ui.video.VideoSection::handles) == true -> {
+                startActivity(android.content.Intent(this, MainActivity::class.java).setAction(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, text))
+                finish()
+            }
             else -> {
                 // نمرر النص كاملاً: نافذة الإضافة تستخرج الروابط (واحداً أو عدة) وتتجاهل غيرها
                 val links = LinkTools.extract(text).filter(Protocols::isSupported)

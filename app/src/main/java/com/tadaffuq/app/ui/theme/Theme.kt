@@ -12,6 +12,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -23,8 +24,8 @@ import com.tadaffuq.data.ThemeMode
 
 val Navy = Color(0xFF142B4A)
 val Mint = Color(0xFF34D6AE)
-val LightBg = Color(0xFFF5F7FA)
-val DarkBg = Color(0xFF0D1117)
+val LightBg = Color(0xFFEFF3F9)
+val DarkBg = Color(0xFF05070E)
 
 /** ألوان دلالية إضافية فوق Material: النص الثانوي الرمادي وحالات المهام. */
 @Immutable
@@ -44,10 +45,12 @@ data class Extra(
     val card: Color,
     val chartLine: Color,
     val chartFill: Color,
+    /** ضوء خفيف أعلى الشاشة يتلاشى في الخلفية. */
+    val glow: Color,
 )
 
 val LocalExtra = staticCompositionLocalOf {
-    Extra(Color.Gray, Color.LightGray, Mint, Color(0xFFE8A33D), Color(0xFFE5484D), Color.Gray, Color(0xFF174B86), Color(0xFF475569), Color.White, Color.White, Mint, Mint)
+    Extra(Color.Gray, Color.LightGray, Mint, Color(0xFFE8A33D), Color(0xFFE5484D), Color.Gray, Color(0xFF174B86), Color(0xFF475569), Color.White, Color.White, Mint, Mint, LightBg)
 }
 
 val Plex = FontFamily(
@@ -61,7 +64,8 @@ private fun typography(scale: Float): Typography {
     fun s(size: Int, weight: FontWeight, line: Int) =
         TextStyle(fontFamily = Plex, fontWeight = weight, fontSize = (size * scale).sp, lineHeight = (line * scale).sp)
     return Typography(
-        displaySmall = s(32, FontWeight.Bold, 42),       // العنوان الكبير
+        displayMedium = s(36, FontWeight.Bold, 44),      // رقم السرعة في الحلقة
+        displaySmall = s(28, FontWeight.Bold, 40),       // العنوان الكبير
         headlineSmall = s(22, FontWeight.Bold, 30),
         titleLarge = s(20, FontWeight.SemiBold, 28),
         titleMedium = s(17, FontWeight.SemiBold, 25),
@@ -96,8 +100,8 @@ data class Tones(
 /** الثيمات الجاهزة (الأساس)، ولون التمييز يُطبَّق فوقها للرسوم والتقدم. */
 fun paletteTones(p: com.tadaffuq.data.Palette, dark: Boolean): Tones = when (p) {
     com.tadaffuq.data.Palette.NAVY_MINT -> if (dark) Tones(
-        Mint, Color(0xFF04261D), Color(0xFF12352E), Color(0xFFB8F5E3), DarkBg, Color(0xFF161B22), Color(0xFF12161D), Color(0xFF1C222B), Color(0xFF2D333B),
-        Color(0xFFE6EDF3), Color(0xFF9AA4AF), Color(0xFF262C34), Color(0xFF6E7681), Color(0xFF1C2E47), Color(0xFFD3E3FA),
+        Mint, Color(0xFF04261D), Color(0xFF12352E), Color(0xFFB8F5E3), DarkBg, Color(0xFF111927), Color(0xFF0C121E), Color(0xFF182131), Color(0xFF243046),
+        Color(0xFFF2F6FB), Color(0xFF9DAABD), Color(0xFF263246), Color(0xFF6E7681), Color(0xFF1C2E47), Color(0xFFD3E3FA),
     ) else Tones(
         Navy, Color.White, Color(0xFFD6F7EE), Color(0xFF0A3B30), LightBg, Color.White, Color(0xFFF0F3F7), Color.White, Color(0xFFE3E8EE),
         Color(0xFF111827), Color(0xFF5B6573), Color(0xFFE5E9EF), Color(0xFF8A94A3), Color(0xFFE3EAF3), Navy,
@@ -184,16 +188,17 @@ fun TadaffuqTheme(
     val accentLight = if (useDynamic) scheme.primary else deep
     // أدوار ثابتة دلالياً في كل الثيمات (لا يغيّرها لون التمييز): أزرق إضافة/معلومة، أخضر بدء/نجاح، رمادي مسح،
     // كهرماني إيقاف/تنبيه، أحمر حذف/فشل. كل زوج ≥ 6.8:1 مع خلفية الثيم؛ الزر الممتلئ يعكس الزوج (onRole).
+    val glow = (if (dark) t.primary else accentLight).copy(alpha = if (dark) 0.10f else 0.09f).compositeOver(t.background)
     val extra = if (dark) Extra(
         secondaryText = t.secondaryText, hairline = t.hairline, success = Color(0xFF72DCAC), warning = Color(0xFFFFD083),
         danger = Color(0xFFFFABB0), paused = Color(0xFFC3CDDA), info = Color(0xFF9CCAFF), neutral = Color(0xFFC3CDDA),
         onRole = Color(0xFF101820), card = t.card,
-        chartLine = accentDark, chartFill = accentDark.copy(alpha = 0.18f),
+        chartLine = accentDark, chartFill = accentDark.copy(alpha = 0.18f), glow = glow,
     ) else Extra(
         secondaryText = t.secondaryText, hairline = t.hairline, success = Color(0xFF146444), warning = Color(0xFF805000),
         danger = Color(0xFFAD2633), paused = Color(0xFF475569), info = Color(0xFF174B86), neutral = Color(0xFF475569),
         onRole = Color.White, card = t.card,
-        chartLine = accentLight, chartFill = accentLight.copy(alpha = 0.2f),
+        chartLine = accentLight, chartFill = accentLight.copy(alpha = 0.2f), glow = glow,
     )
     CompositionLocalProvider(LocalExtra provides extra) {
         MaterialTheme(
@@ -201,10 +206,12 @@ fun TadaffuqTheme(
             typography = typography(fontScale),
             shapes = Shapes(
                 extraSmall = RoundedCornerShape(8.dp), small = RoundedCornerShape(12.dp), medium = RoundedCornerShape(16.dp),
-                large = RoundedCornerShape(20.dp), extraLarge = RoundedCornerShape(28.dp),
+                large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp),
             ),
-            content = content,
-        )
+        ) {
+            // الأرضية شفافة فوق الوهج، فلا يُستنتج منها لون النص: بلا هذا يبقى أسود في الوضع الداكن
+            CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides scheme.onBackground, content = content)
+        }
     }
 }
 

@@ -103,4 +103,11 @@ class PureAppLogicTest {
         assertEquals("\"a \"\"b\"\".zip\"", com.tadaffuq.app.core.Csv.cell("a \"b\".zip"))
         assertEquals("\"ملف.zip\"", com.tadaffuq.app.core.Csv.cell("ملف.zip"))
     }
+
+    @Test fun wholeNumbersKeepTheirZeros() {
+        val mb = 1024L * 1024
+        assertTrue(com.tadaffuq.app.core.Fmt.bytes(700 * mb, false).contains("700 MB"))
+        assertTrue(com.tadaffuq.app.core.Fmt.bytes(100 * mb, false).contains("100 MB"))
+        assertTrue(com.tadaffuq.app.core.Fmt.bytes(1536 * mb, false).contains("1.5 GB"))
+    }
 }
