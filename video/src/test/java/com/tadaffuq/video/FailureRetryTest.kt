@@ -14,7 +14,9 @@ class FailureRetryTest {
         assertEquals(Failure.Kind.NETWORK, Failure.classify("<urlopen error [Errno 7] No address associated with hostname>"))
         assertEquals(Failure.Kind.TEMPORARY, Failure.classify("ERROR: unable to download webpage: HTTP Error 503: Service Unavailable"))
         assertEquals(Failure.Kind.TEMPORARY, Failure.classify("HTTP Error 429: Too Many Requests"))
-        assertEquals(Failure.Kind.PERMANENT, Failure.classify("ERROR: [youtube] x: Sign in to confirm you’re not a bot"))
+        // حجب الشبكة ليس حجباً للمقطع: يُجرَّب السيرفر 2. أما العمر وتسجيل الدخول فنهائيان
+        assertEquals(Failure.Kind.EXTRACT, Failure.classify("ERROR: [youtube] x: Sign in to confirm you’re not a bot"))
+        assertEquals(Failure.Kind.PERMANENT, Failure.classify("ERROR: [youtube] x: Sign in to confirm your age"))
         assertEquals(Failure.Kind.PERMANENT, Failure.classify("OSError: [Errno 28] No space left on device"))
         assertEquals(Failure.Kind.PERMANENT, Failure.classify("ERROR: Unsupported URL: https://example.com"))
         assertEquals(Failure.Kind.PERMANENT, Failure.classify("ERROR: [youtube] x: Video unavailable. This video has been removed"))
