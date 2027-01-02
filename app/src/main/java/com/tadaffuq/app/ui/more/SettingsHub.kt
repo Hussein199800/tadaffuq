@@ -118,7 +118,7 @@ private fun Hub(s: Settings, padding: PaddingValues, navigate: (String) -> Unit,
         // إعدادات محرك الفيديو لحالها: لا تختلط بإعدادات تنزيل الملفات
         if (com.tadaffuq.app.ui.video.VideoSection.AVAILABLE) item {
             Card(padding = PaddingValues(vertical = 4.dp)) {
-                HubRow(Icons.Rounded.SmartDisplay, Tint.ROSE, stringResource(R.string.v_settings), stringResource(R.string.v_settings_hub)) { navigate("videoSettings") }
+                HubRow(Icons.Rounded.SmartDisplay, Tint.VIOLET, stringResource(R.string.v_settings), stringResource(R.string.v_settings_hub)) { navigate("videoSettings") }
             }
         }
         item {
@@ -137,7 +137,7 @@ private fun Hub(s: Settings, padding: PaddingValues, navigate: (String) -> Unit,
                 HubRow(Icons.Rounded.NotificationsActive, Tint.CORAL, stringResource(R.string.hub_notify),
                     listOfNotNull(stringResource(R.string.notify_per_task).takeIf { s.notifyPerTask }, stringResource(R.string.tile_label)).joinToString(" · ")) { open(Page.NOTIFY) }
                 Hairline()
-                HubRow(Icons.Rounded.Palette, Tint.VIOLET, stringResource(R.string.hub_look),
+                HubRow(Icons.Rounded.Palette, Tint.ROSE, stringResource(R.string.hub_look),
                     listOf(stringResource(paletteName(s.palette)), stringResource(themeLabel(s.theme)), stringResource(textSizeName(s.textSize))).joinToString(" · ")) { open(Page.LOOK) }
                 Hairline()
                 HubRow(Icons.Rounded.Tune, Tint.SLATE, stringResource(R.string.hub_advanced), stringResource(R.string.hub_advanced_v)) { navigate("advanced") }

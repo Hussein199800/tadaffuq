@@ -353,7 +353,7 @@ private fun StartPage(private: Boolean, bookmarks: List<BookmarkEntity>, history
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 20.dp)) {
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                com.tadaffuq.app.ui.components.TintIcon(Icons.Rounded.Language, com.tadaffuq.app.ui.components.Tint.VIOLET)
+                com.tadaffuq.app.ui.components.TintIcon(Icons.Rounded.Language, com.tadaffuq.app.ui.components.Tint.ROSE)
                 Text(stringResource(if (!private) R.string.start_tip else if (BrowserTabs.privateIsolated) R.string.private_note_isolated else R.string.private_note),
                     style = MaterialTheme.typography.bodySmall, color = T.extra.secondaryText, modifier = Modifier.weight(1f).padding(start = 12.dp))
             }

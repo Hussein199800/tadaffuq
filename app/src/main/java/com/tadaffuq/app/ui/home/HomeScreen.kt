@@ -111,7 +111,7 @@ fun HomeScreen(vm: MainViewModel, clipboardLink: String?, onAdd: (String?) -> Un
     val allWaiting = waiting + (video?.waiting ?: 0)
 
     val streams = listOfNotNull(
-        video?.let { Stream(stringResource(R.string.tab_video), Icons.Rounded.SmartDisplay, Tint.ROSE, it.speed, it.running > 0) { onOpen("video") } },
+        video?.let { Stream(stringResource(R.string.tab_video), Icons.Rounded.SmartDisplay, Tint.VIOLET, it.speed, it.running > 0) { onOpen("video") } },
         Stream(stringResource(R.string.tab_files), Icons.Rounded.Download, Tint.BLUE, speed, running.isNotEmpty()) { onOpen("downloads") },
     )
     val tools = listOf(
@@ -138,7 +138,7 @@ fun HomeScreen(vm: MainViewModel, clipboardLink: String?, onAdd: (String?) -> Un
             }
             FlowRing(streams, if (total > 0) (got.toDouble() / total).toFloat() else null, if (speed > 0) history else emptyList(),
                 if (allRunning > 0) sr(R.string.chart_a11y, Fmt.speed(speed + (video?.speed ?: 0))) else stringResource(R.string.home_idle),
-                Icons.Rounded.ContentPaste, stringResource(R.string.home_paste), stringResource(if (video != null) R.string.home_paste_text else R.string.home_link_hint)) {
+                Icons.Rounded.ContentPaste, stringResource(R.string.home_paste), stringResource(if (video != null) R.string.home_paste_text else R.string.home_link_hint), size = if (LocalConfiguration.current.screenHeightDp < 500) 150.dp else 196.dp) {
                 if (allRunning > 0) onOpen(if (running.isNotEmpty()) "downloads" else "video") else onAdd(clipText(ctx))
             }
             Spacer(Modifier.height(10.dp))
