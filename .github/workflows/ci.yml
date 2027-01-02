@@ -61,8 +61,18 @@ jobs:
           path: app/build/reports/tests
       - name: Android Lint (release)
         run: ./gradlew :app:lintGithubRelease :app:lintPlayRelease --no-daemon
-      - name: Build APKs
-        run: ./gradlew :app:assembleGithubBeta :app:assembleGithubRelease --no-daemon
+      # كل نسخة في أمر: محركات الفيديو كبيرة، وتغليف النسختين معاً مع R8 يستنفد الذاكرة
+      - name: Build beta APKs
+        run: ./gradlew :app:assembleGithubBeta --stacktrace --no-daemon
+      # نسخة التجربة لأغلب الهواتف وحدها (تنزيل صغير)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tadaffuq-beta-${{ github.sha }}
+          path: app/build/outputs/apk/github/beta/*arm64-v8a*.apk
+      - name: Build release APKs
+        run: ./gradlew :app:assembleGithubRelease --stacktrace --no-daemon
+      - name: APK sizes and disk
+        run: ls -lh app/build/outputs/apk/github/*/*.apk; df -h . | tail -1
       # AGP لا يسمح بتقسيم المعماريات أثناء بناء AAB، لذا أمر منفصل
       - name: Build AAB
         run: ./gradlew :app:bundlePlayRelease --no-daemon
@@ -71,11 +81,6 @@ jobs:
         with:
           name: lint-report-${{ github.sha }}
           path: app/build/reports/lint-results-*.html
-      # نسخة التجربة لأغلب الهواتف وحدها (تنزيل صغير)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tadaffuq-beta-${{ github.sha }}
-          path: app/build/outputs/apk/github/beta/*arm64-v8a*.apk
       - uses: actions/upload-artifact@v4
         with:
           # الاسم يحمل الـ commit، وأسماء الملفات تحمل versionName وversionCode والـ commit
